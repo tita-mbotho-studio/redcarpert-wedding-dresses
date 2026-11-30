@@ -45,3 +45,13 @@ test('only dedicated reviews page contains review content; shared links reach al
  assert(!normal.includes('data-review-demo'));assert(!normal.includes('Sample Bride'));
  assert(!preparePage('/',true).document.nodes.map(render).join('').includes('Sample Bride'));
  });
+
+test('publication permission is explicitly required and never preselected',()=>{
+ const list=nodes(renderCustomerReviews([]));
+ const consent=list.find(n=>n.tag==='input'&&n.attrs.name==='permissionToPublish');
+ assert.equal(consent.attrs.required,'');
+ assert(!Object.hasOwn(consent.attrs,'checked'));
+ const helper=list.find(n=>n.attrs.id===consent.attrs['aria-describedby']);
+ assert.deepEqual(helper.children,['Required to submit your review.']);
+ assert(!JSON.stringify(list).includes('Optional. You can share private feedback'));
+});

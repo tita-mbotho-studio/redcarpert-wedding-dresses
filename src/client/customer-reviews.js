@@ -37,13 +37,13 @@ export function initializeCustomerReviews() {
     event.preventDefault();
     name.setCustomValidity(name.value.trim()?'':'Please enter your name.');
     review.setCustomValidity(review.value.trim()?'':'Please enter your review.');
-    if(!form.reportValidity())return;
+    if(!form.reportValidity()||!consent.checked)return;
     const stars=Number(rating.value);
     if(!Number.isInteger(stars)||stars<1||stars>5)return;
     const message=[
       'Hello Redcarpert Wedding Dresses,','','I would like to share my experience.','',
       '*Name:* '+name.value.trim(),'*Rating:* '+stars+'/5','','*Review:*',review.value.trim(),'',
-      '*Permission to publish:* '+(consent.checked?'Yes':'No'),'','Thank you.',
+      '*Permission to publish:* Yes','','Thank you.',
     ].join('\n');
     // Same-tab handoff avoids popup blocking. No storage or public write endpoint.
     window.location.assign(buildWhatsAppUrl(message));

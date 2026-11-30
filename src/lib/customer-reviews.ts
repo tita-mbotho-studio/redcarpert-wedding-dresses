@@ -74,7 +74,7 @@ function reviewDialog() {
       node("header",{class:"redcarpert-review-dialog-header"},[
         node("button",{type:"button",class:"redcarpert-review-close","data-review-close":"","aria-label":"Close review form"},[node("i",{class:"fa-solid fa-xmark","aria-hidden":"true"})]),
         node("h2",{id:"review-dialog-title",tabindex:"-1"},["Leave a Review"]),
-        node("p",{id:"review-dialog-help"},["Share your experience with Redcarpert. Feedback is private."]),
+        node("p",{id:"review-dialog-help"},["Share your experience with Redcarpert. Reviews are sent privately for approval."]),
       ]),
       node("form",{"data-review-form":"",method:"dialog"},[
         node("div",{class:"redcarpert-review-form-body"},[
@@ -92,10 +92,10 @@ function reviewDialog() {
           ]),
           node("div",{class:"redcarpert-review-permission"},[
             node("label",{class:"redcarpert-review-consent"},[
-              node("input",{type:"checkbox",name:"permissionToPublish",value:"yes"}),
-              node("span",{},["Allow Redcarpert to publish my review and display name."]),
+              node("input",{type:"checkbox",name:"permissionToPublish",value:"yes",required:"","aria-describedby":"review-consent-help"}),
+              node("span",{},["Allow Redcarpert to publish my review and display name. *"]),
             ]),
-            node("p",{class:"redcarpert-review-privacy"},["Optional. You can share private feedback without giving permission."]),
+            node("p",{id:"review-consent-help",class:"redcarpert-review-privacy"},["Required to submit your review."]),
           ]),
         ]),
         node("div",{class:"redcarpert-review-form-footer"},[
