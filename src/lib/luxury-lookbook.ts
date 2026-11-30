@@ -11,7 +11,7 @@ import { displaySalePriceForDress, displayRentalPriceForDress, salePriceLabelFor
 import { generalFittingMessage } from "./whatsapp-messages.ts";
 import { buildWhatsAppUrl } from "../config/whatsapp.ts";
 
-/** A4 editorial PDF: five category dividers and one spread for each of 49 distinct dress records. */
+/** A4 editorial PDF: five category dividers and one page per unique dress. */
 export type LuxuryLookbookImage = {
   readonly id: string;
   readonly width: number;
@@ -254,7 +254,7 @@ export async function createLuxuryLookbookPdf(products: readonly CatalogueProduc
     if(missing.length)throw new Error("Lookbook images failed to render: "+missing.join(", "));
     const expectedDimensions=Object.fromEntries(lookbookPlacements(products).map(placement=>{
       const image=images.find(item=>item.id===placement.product.id);
-      if(!image)throw new Error("Missing original-resolution photo "+placement.product.id);
+      if(!image)throw new Error("Missing prepared PDF photo "+placement.product.id);
       return ["look-"+placement.id,{width:image.width,height:image.height}];
     }));
     const wrongDimensions=await tab.evaluate(expected=>[...document.querySelectorAll<HTMLImageElement>(".page.dress .portrait img")].flatMap(img=>{

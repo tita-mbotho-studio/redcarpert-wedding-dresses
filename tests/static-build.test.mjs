@@ -57,12 +57,22 @@ test('static deployment contains complete approved pages, local paths and no app
  const year=new Date().getFullYear();
  const premiumPdf='dist/digital-lookbook/Redcarpert-The-Bridal-Edit-'+year+'.pdf';
  const pdf=readFileSync(premiumPdf);assert.match(pdf.subarray(0,8).toString(),/^%PDF-1\.[4-9]/);
- assert.match(pdf.toString('latin1'),/\/Count 65/);
+ assert.match(pdf.toString('latin1'),new RegExp('/Count '+(catalogueProducts.length+12)+'\\b'));
  assert(!existsSync('dist/digital-lookbook/Redcarpert-Sample-Lookbook.pdf'),'obsolete sample PDF must not be published');
  const downloadHtml=readFileSync('dist/digital-lookbook/index.html','utf8');
  assert(downloadHtml.includes('Redcarpert-The-Bridal-Edit-'+year+'.pdf'),'download button must use annual editorial PDF');
  const audit=JSON.parse(readFileSync('.generated/lookbook-image-audit.json','utf8'));
  assert.equal(audit.photoCount,catalogueProducts.length);assert.equal(audit.photos.length,catalogueProducts.length);
+ assert.equal(audit.pdfByteSize,pdf.length,'audit must record actual PDF bytes');
+ assert.equal(audit.imageBytes,audit.photos.reduce((sum,photo)=>sum+photo.byteSize,0));
+ for(const photo of audit.photos){
+  assert.equal(photo.format,'jpeg');
+  assert.equal(photo.profile,audit.profile);
+  assert(photo.width<=photo.sourceWidth&&photo.height<=photo.sourceHeight,'PDF must not upscale');
+  assert(photo.effectiveDpi<=audit.settings.dpi+1,'photo exceeds its placed-size resolution cap');
+  assert(photo.byteSize>0);
+ }
+ assert.match(pdf.toString('latin1'),/\/DCTDecode/,'JPEG photographs must remain compressed inside the PDF');
 });
 test('copied classic scripts remain valid and every page uses modern Font Awesome controls',{skip:!available},()=>{
  for(const file of walk('dist/site-assets').filter(f=>f.endsWith('.js')))new vm.Script(readFileSync(file,'utf8'),{filename:file});
