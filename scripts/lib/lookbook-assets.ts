@@ -6,12 +6,40 @@ import sharp from "sharp";
 import type { CatalogueProduct } from "../../src/data/catalogue.ts";
 import type { LuxuryLookbookImage } from "../../src/lib/luxury-lookbook.ts";
 
-const cacheDirectory=path.resolve(".cache/redcarpert-lookbook/original-resolution-png-v1");
+const cacheRoot=path.resolve(".cache/redcarpert-lookbook");
 const targetPhotoWidthMm=170;
 const targetPhotoHeightMm=164; // Actual PDF dress-photo area in luxury-lookbook.ts
+// PDF-only profiles. Keep quality and chroma sampling fixed so the benchmark
+// isolates the effect of the placed image resolution.
+export const LOOKBOOK_PROFILES = {
+  compact: {dpi:180,quality:86},
+  balanced: {dpi:200,quality:86},
+  detailed: {dpi:220,quality:86},
+} as const;
+export type LookbookProfile = keyof typeof LOOKBOOK_PROFILES;
+export const DEFAULT_LOOKBOOK_PROFILE: LookbookProfile = "balanced";
+const cacheVersion="pdf-jpeg-srgb-444-v1";
+export function lookbookPhotoBounds(profile:LookbookProfile) {
+  const settings=LOOKBOOK_PROFILES[profile];
+  if(!settings)throw new Error("Unknown PDF image profile "+profile);
+  return {width:Math.round(targetPhotoWidthMm/25.4*settings.dpi),
+    height:Math.round(targetPhotoHeightMm/25.4*settings.dpi)};
+}
+export function lookbookProfileFromEnvironment():LookbookProfile {
+  const value=process.env.REDCARPERT_PDF_PROFILE??DEFAULT_LOOKBOOK_PROFILE;
+  if(!Object.hasOwn(LOOKBOOK_PROFILES,value))throw new Error("Unknown PDF image profile "+value);
+  return value as LookbookProfile;
+}
 export interface ImageAuditEntry {
   readonly id: string;
   readonly sourceUrl: string;
+  readonly sourceWidth: number;
+  readonly sourceHeight: number;
+  readonly sourceByteSize: number;
+  readonly profile: LookbookProfile;
+  readonly format: "jpeg";
+  readonly sha256: string;
+  // Encoded, auto-oriented dimensions, not the original dimensions.
   readonly width: number;
   readonly height: number;
   readonly effectiveDpi: number;
@@ -41,7 +69,7 @@ export function estimateLookbookPrintDpi(width:number,height:number):number {
   return Math.round(25.4/Math.min(targetPhotoWidthMm/width,targetPhotoHeightMm/height));
 }
 
-/** The PDF embeds original client photographs to preserve their full detail.
+/** Download the unchanged ImageKit source for local PDF-only processing.
  * Transient ImageKit timeouts, throttling and network failures are retried;
  * invalid responses, missing photos and image corruption remain hard failures. */
 class TransientImageRequestError extends Error {}
@@ -89,59 +117,86 @@ export async function downloadLookbookClientImage(
   throw new Error("Cannot obtain lookbook photograph "+id);
 }
 
-/** Preserve the full decoded raster: no resizing, quantization or lossy encoding.
- * Auto-orient EXIF to match browser display. */
-export async function prepareOriginalLookbookPhoto(original:Buffer,id:string):Promise<Buffer> {
+/** Fit the oriented raster inside the exact printed photo box, without cropping
+ * or enlarging a smaller original. JPEG is used only for the downloadable PDF.
+ * Preserve fine lace/detail with full chroma sampling, and match ivory paper
+ * for transparent source pixels. No ImageKit source or web preset is altered. */
+export async function prepareOptimizedLookbookPhoto(original:Buffer,id:string,profile:LookbookProfile=DEFAULT_LOOKBOOK_PROFILE):Promise<Buffer> {
   const meta=await sharp(original).metadata();
   validateLookbookPhotoDimensions(meta,id);
-  const image=await sharp(original).rotate().png({compressionLevel:6,palette:false}).toBuffer();
-  const output=await sharp(image).metadata();
-  const swaps=meta.orientation!==undefined && meta.orientation>=5 && meta.orientation<=8;
-  if(output.width!==(swaps?meta.height:meta.width)||output.height!==(swaps?meta.width:meta.height))
-    throw new Error("Original-resolution PDF image dimensions changed: "+id);
-  return image;
+  const bounds=lookbookPhotoBounds(profile);
+  const result=await sharp(original).rotate().resize({
+    ...bounds,fit:"inside",withoutEnlargement:true,kernel:"lanczos3",
+  }).toColourspace("srgb").flatten({background:"#FDFBF8"})
+    .jpeg({quality:LOOKBOOK_PROFILES[profile].quality,chromaSubsampling:"4:4:4",mozjpeg:true})
+    .toBuffer({resolveWithObject:true});
+  const oriented=meta.orientation!==undefined&&meta.orientation>=5&&meta.orientation<=8;
+  const sourceWidth=oriented?meta.height!:meta.width!;
+  const sourceHeight=oriented?meta.width!:meta.height!;
+  assertOptimizedDimensions(sourceWidth,sourceHeight,result.info.width,result.info.height,profile,id);
+  return result.data;
 }
 
-async function cachedOriginalPhoto(product: CatalogueProduct): Promise<{image:LuxuryLookbookImage;audit:ImageAuditEntry}> {
+export function assertOptimizedDimensions(sourceWidth:number,sourceHeight:number,width:number,height:number,profile:LookbookProfile,id:string):void {
+  validateLookbookPhotoDimensions({width:sourceWidth,height:sourceHeight},id);
+  validateLookbookPhotoDimensions({width,height},id);
+  const bounds=lookbookPhotoBounds(profile);
+  const scale=Math.min(1,bounds.width/sourceWidth,bounds.height/sourceHeight);
+  if(width>sourceWidth||height>sourceHeight||width>bounds.width||height>bounds.height||
+      Math.abs(width-Math.max(1,Math.round(sourceWidth*scale)))>1||
+      Math.abs(height-Math.max(1,Math.round(sourceHeight*scale)))>1||
+      (scale===1&&(width!==sourceWidth||height!==sourceHeight)))
+    throw new Error("Unexpected optimized PDF image dimensions: "+id);
+}
+
+const sha256=(buffer:Buffer|string)=>createHash("sha256").update(buffer).digest("hex");
+type PreparedPhoto={image:LuxuryLookbookImage;audit:ImageAuditEntry};
+
+async function cachedOptimizedPhoto(product:CatalogueProduct,profile:LookbookProfile,loadOriginal:()=>Promise<Buffer>):Promise<PreparedPhoto> {
   approvedClientPhoto(product.image);
-  const name=product.id+"-"+createHash("sha256").update(product.image).digest("hex").slice(0,10);
-  const file=path.join(cacheDirectory,name+".png");
-  const record=path.join(cacheDirectory,name+".json");
+  const settings=LOOKBOOK_PROFILES[profile];
+  const directory=path.join(cacheRoot,cacheVersion+"-"+profile+"-"+settings.dpi+"dpi-q"+settings.quality);
+  const name=product.id+"-"+sha256(product.image).slice(0,20);
+  const file=path.join(directory,name+".jpg");
+  const record=path.join(directory,name+".json");
   let audit:ImageAuditEntry;
   try {
     audit=JSON.parse(await readFile(record,"utf8")) as ImageAuditEntry;
-    // Inspect the existing file without retaining its encoded bytes in Node.
-    await sharp(file).metadata();
+    const encoded=await readFile(file);
+    const meta=await sharp(encoded).metadata();
+    if(audit.id!==product.id||audit.sourceUrl!==product.image||audit.profile!==profile||
+       audit.format!=="jpeg"||meta.format!=="jpeg"||meta.width!==audit.width||meta.height!==audit.height||
+       audit.byteSize!==encoded.length||audit.sha256!==sha256(encoded)||
+       !Number.isSafeInteger(audit.sourceByteSize)||audit.sourceByteSize<1)
+      throw new Error("Stale PDF image cache "+product.id);
+    assertOptimizedDimensions(audit.sourceWidth,audit.sourceHeight,audit.width,audit.height,profile,product.id);
+    if(audit.effectiveDpi!==estimateLookbookPrintDpi(audit.width,audit.height)||
+      audit.printReady!==(audit.effectiveDpi>=300))throw new Error("Stale PDF image audit "+product.id);
   } catch {
-    const original=await downloadLookbookClientImage(product.image,product.id);
-    const meta=await sharp(original).metadata();
-    validateLookbookPhotoDimensions(meta,product.id);
-    if(!meta.width||!meta.height)throw new Error("Unrecognizable lookbook photo "+product.id);
-    const image=await prepareOriginalLookbookPhoto(original,product.id);
-    const final=await sharp(image).metadata();
-    if(!final.width||!final.height)throw new Error("Invalid processed lookbook PNG "+product.id);
-    // Calculate realistic print DPI from the original-resolution PNG on the A4 page.
-    const effectiveDpi=estimateLookbookPrintDpi(final.width,final.height);
-    audit={id:product.id,sourceUrl:product.imageCredit.sourceUrl,width:meta.width,height:meta.height,
-      effectiveDpi,printReady:effectiveDpi>=300,byteSize:image.length};
-    await mkdir(cacheDirectory,{recursive:true});
-    await Promise.all([writeFile(file,image),writeFile(record,JSON.stringify(audit,null,2)+"\n")]);
-  }
-  const output=await sharp(file).metadata();
-  if(output.format!=="png"||!output.width||!output.height||
-     !((output.width===audit.width&&output.height===audit.height)||(output.width===audit.height&&output.height===audit.width)))
-    throw new Error("Corrupt or resized cached lookbook photo "+product.id);
-  // Old cached metadata may use an outdated print area; recompute without re-downloading.
-  const actualDpi=estimateLookbookPrintDpi(output.width,output.height);
-  if(audit.effectiveDpi!==actualDpi || audit.printReady!==(actualDpi>=300)) {
-    audit={...audit,effectiveDpi:actualDpi,printReady:actualDpi>=300};
+    // Never derive a new quality profile from an already lossy cached JPEG.
+    const original=await loadOriginal();
+    const source=await sharp(original).metadata();
+    validateLookbookPhotoDimensions(source,product.id);
+    const swaps=source.orientation!==undefined&&source.orientation>=5&&source.orientation<=8;
+    const sourceWidth=swaps?source.height!:source.width!;
+    const sourceHeight=swaps?source.width!:source.height!;
+    const encoded=await prepareOptimizedLookbookPhoto(original,product.id,profile);
+    const output=await sharp(encoded).metadata();
+    if(output.format!=="jpeg"||!output.width||!output.height)throw new Error("Invalid optimized PDF JPEG "+product.id);
+    const effectiveDpi=estimateLookbookPrintDpi(output.width,output.height);
+    audit={id:product.id,sourceUrl:product.image,sourceWidth,sourceHeight,sourceByteSize:original.length,
+      profile,format:"jpeg",width:output.width,height:output.height,effectiveDpi,
+      printReady:effectiveDpi>=300,byteSize:encoded.length,sha256:sha256(encoded)};
+    await mkdir(directory,{recursive:true});
+    await writeFile(file,encoded);
     await writeFile(record,JSON.stringify(audit,null,2)+"\n");
   }
   if(shouldReportLookbookPrintWarning(audit.printReady)) {
-    console.warn("[Bridal Edit] "+product.id+": source image "+audit.width+"x"+audit.height+
-      " px; estimated "+audit.effectiveDpi+" DPI in PDF. Included without upscaling; higher-resolution photo recommended for print.");
+    console.warn("[Bridal Edit] "+product.id+": original "+audit.sourceWidth+"x"+audit.sourceHeight+
+      " px; encoded "+audit.width+"x"+audit.height+" px at approximately "+audit.effectiveDpi+
+      " DPI. Digital edition; not a 300 DPI print master.");
   }
-  return {image:{id:product.id,filePath:file,width:output.width,height:output.height},audit};
+  return {image:{id:product.id,filePath:file,width:audit.width,height:audit.height},audit};
 }
 
 /** Print-readiness diagnostics are opt-in; every image is still audited and
@@ -153,23 +208,43 @@ export function shouldReportLookbookPrintWarning(
   return diagnosticsEnabled && !printReady;
 }
 
-/** Three download workers limit peak bandwidth and avoid refetching cached files. */
-export async function prepareLookbookImages(products:readonly CatalogueProduct[]):Promise<{
+export interface PreparedLookbook {
   images:LuxuryLookbookImage[];
   audit:ImageAuditEntry[];
-}> {
-  const images=new Array<LuxuryLookbookImage>(products.length);
-  const audit=new Array<ImageAuditEntry>(products.length);
+}
+
+/** Three workers, each with at most one original in memory. When benchmarking
+ * several profiles, reuse the same downloaded source across them. */
+export async function prepareLookbookProfiles(products:readonly CatalogueProduct[],profiles:readonly LookbookProfile[]):Promise<Map<LookbookProfile,PreparedLookbook>> {
+  if(!profiles.length||new Set(profiles).size!==profiles.length||profiles.some(profile=>!Object.hasOwn(LOOKBOOK_PROFILES,profile)))
+    throw new Error("Invalid PDF quality profiles");
+  const results=new Map<LookbookProfile,PreparedLookbook>(profiles.map(profile=>[profile,{
+    images:new Array<LuxuryLookbookImage>(products.length),
+    audit:new Array<ImageAuditEntry>(products.length),
+  }]));
   let next=0;
   async function worker():Promise<void> {
     while(next<products.length) {
       const i=next++;
-      const result=await cachedOriginalPhoto(products[i]);
-      images[i]=result.image;
-      audit[i]=result.audit;
+      const product=products[i];
+      let original:Promise<Buffer>|undefined;
+      const load=()=>original??=downloadLookbookClientImage(product.image,product.id);
+      for(const profile of profiles){
+        const result=await cachedOptimizedPhoto(product,profile,load);
+        const target=results.get(profile)!;
+        target.images[i]=result.image;
+        target.audit[i]=result.audit;
+      }
     }
   }
   await Promise.all([worker(),worker(),worker()]);
-  if(images.some(item=>!item)||audit.some(item=>!item))throw new Error("Incomplete lookbook images");
-  return {images,audit};
+  for(const {images,audit} of results.values()){
+    if(Array.from(images).some(item=>!item)||Array.from(audit).some(item=>!item))
+      throw new Error("Incomplete lookbook images");
+  }
+  return results;
+}
+
+export async function prepareLookbookImages(products:readonly CatalogueProduct[],profile:LookbookProfile=lookbookProfileFromEnvironment()):Promise<PreparedLookbook> {
+  return (await prepareLookbookProfiles(products,[profile])).get(profile)!;
 }

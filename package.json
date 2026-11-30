@@ -25,7 +25,8 @@
     "media:audit": "tsx scripts/preflight-image-cache.mjs --audit-only",
     "media:prepare": "tsx scripts/preflight-image-cache.mjs --warm",
     "test:alignment": "node scripts/browser-content-alignment.mjs",
-    "media:benchmark": "node --experimental-strip-types scripts/benchmark-wedding-media.mjs"
+    "media:benchmark": "node --experimental-strip-types scripts/benchmark-wedding-media.mjs",
+    "pdf:benchmark": "tsx scripts/benchmark-lookbook-pdf.ts"
   },
   "devDependencies": {
     "@types/node": "^24",
