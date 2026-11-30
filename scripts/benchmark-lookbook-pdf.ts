@@ -23,7 +23,7 @@ for(const profile of profiles){
     maxEffectiveDpi:Math.max(...audit.map(p=>p.effectiveDpi)),
     projected300PhotoImageBytes:Math.round(imageBytes/images.length*300)};
   report.push(row);
-  await writeFile(path.join(directory,profile+"-audit.json"),JSON.stringify({profile,...row,photos:audit},null,2));
+  await writeFile(path.join(directory,profile+"-audit.json"),JSON.stringify({...row,photoCount:row.photos,photos:audit},null,2));
   console.log("[PDF benchmark] "+JSON.stringify(row));
 }
 await writeFile(path.join(directory,"report.json"),JSON.stringify(report,null,2)+"\n");
