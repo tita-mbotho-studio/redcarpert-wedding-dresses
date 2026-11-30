@@ -6,7 +6,7 @@ const read=path=>readFileSync(path,'utf8');
 test('shared centering policy loads after captured and component styles',()=>{
  const source=read('scripts/generate.ts');
  const css=read('src/styles/ContentAlignment.css');
- assert.match(source,/'src\/components\/LookbookZoom\.css','src\/styles\/ContentAlignment\.css'/);
+ assert.match(source,/'src\/components\/LookbookZoom\.css','src\/components\/CustomerReviews\.css','src\/styles\/ContentAlignment\.css'/);
  assert.match(css,/#main-container[\s\S]*text-align: center !important;/);
  assert.match(css,/#header :is\(\.nav-menu, \.mob-nav-menu\)[\s\S]*text-align: center !important;/);
  assert.match(css,/#header \.mob-nav-menu #menu-item-15821 > a\s*\{\s*padding-inline: 50px;/);

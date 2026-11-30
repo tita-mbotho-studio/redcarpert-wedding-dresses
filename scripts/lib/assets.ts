@@ -7,7 +7,7 @@ const base = REPOSITORY_BASE;
 // URL boundary. Never rewrite a matching segment inside an external CDN URL.
 export const prefix = (s: string) => s
  .replace(/((?:href|action)=["'])\/(?=["'])/g, '$1'+base)
- .replace(/(^|[("'=])\/(?=(?:site-assets|redcarpert|seo|images|product(?:-category)?|digital-lookbook|wedding-moments|about-us|contact-us)(?:\/|["'?#]))/g,
+ .replace(/(^|[("'=])\/(?=(?:site-assets|redcarpert|seo|images|product(?:-category)?|digital-lookbook|wedding-moments|reviews|about-us|contact-us)(?:\/|["'?#]))/g,
    (match, boundary: string, offset: number, source: string) => {
      // Metadata such as data-editorial-route is an identity, not a navigable URL.
      // Rewriting it breaks route-specific CSS and browser selection.

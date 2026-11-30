@@ -13,7 +13,7 @@ test('six independently uploaded Modern Tradition gowns retain distinct pages an
  assert.deepEqual(modernTraditionPages.map(p=>p.product.id),
   [1,2,3,4,5,6].map(n=>'modern-tradition-'+String(n).padStart(2,'0')));
  const routes=publicStaticRoutes(sitePages,catalogueProducts.map(p=>p.previewRoute));
- assert.equal(routes.length,catalogueProducts.length+10);
+ assert.equal(routes.length,catalogueProducts.length+11);
  for(const page of modernTraditionPages){
   assert.equal(modernTraditionPageForDress(page.product.id),page);
   assert.equal(modernTraditionPageForRoute(page.route),page);
