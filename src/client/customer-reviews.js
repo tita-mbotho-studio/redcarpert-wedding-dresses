@@ -25,7 +25,7 @@ export function initializeCustomerReviews() {
   };
   opener.hidden=false;
   document.querySelector('[data-review-fallback]').hidden=true;
-  opener.addEventListener('click',()=>{dialog.showModal();name.focus();});
+  opener.addEventListener('click',()=>{dialog.showModal();dialog.querySelector('#review-dialog-title').focus({preventScroll:true});});
   dialog.querySelector('[data-review-close]').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>opener.focus());
   form.addEventListener('input',event=>{

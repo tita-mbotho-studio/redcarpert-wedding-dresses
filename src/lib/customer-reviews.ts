@@ -65,33 +65,43 @@ function reviewCard(r:CustomerReview) {
     ]),
   ]);
 }
-function field(label:string,id:string,control:DocumentElement) {
-  return node("div",{class:"redcarpert-review-field"},[node("label",{for:id},[label]),control]);
+function field(label:string,id:string,control:DocumentElement,helper:DocumentNode[] = []) {
+  return node("div",{class:"redcarpert-review-field"},[node("label",{for:id},[label]),control,...helper]);
 }
 function reviewDialog() {
   return node("dialog",{class:"redcarpert-review-dialog","data-review-dialog":"","aria-labelledby":"review-dialog-title","aria-describedby":"review-dialog-help"},[
     node("div",{class:"redcarpert-review-dialog-inner"},[
-      node("button",{type:"button",class:"redcarpert-review-close","data-review-close":"","aria-label":"Close review form"},[node("i",{class:"fa-solid fa-xmark","aria-hidden":"true"})]),
-      node("h2",{id:"review-dialog-title"},["Leave a Review"]),
-      node("p",{id:"review-dialog-help"},["Tell us about your experience. Your feedback is private and is not published automatically."]),
+      node("header",{class:"redcarpert-review-dialog-header"},[
+        node("button",{type:"button",class:"redcarpert-review-close","data-review-close":"","aria-label":"Close review form"},[node("i",{class:"fa-solid fa-xmark","aria-hidden":"true"})]),
+        node("h2",{id:"review-dialog-title",tabindex:"-1"},["Leave a Review"]),
+        node("p",{id:"review-dialog-help"},["Share your experience with Redcarpert. Feedback is private."]),
+      ]),
       node("form",{"data-review-form":"",method:"dialog"},[
-        field("Your name *","review-name",node("input",{id:"review-name",name:"customerName",type:"text",required:"",maxlength:"100",autocomplete:"name"})),
-        node("fieldset",{class:"redcarpert-review-rating"},[
-          node("legend",{},["Your rating *"]),
-          node("div",{class:"redcarpert-review-rating-options"},Array.from({length:5},(_,i)=>node("label",{class:"redcarpert-review-rating-option"},[
-            node("input",{type:"radio",name:"rating",value:String(i+1),required:"","aria-label":String(i+1)+" out of 5 stars"}),
-            node("i",{class:"fa-regular fa-star","aria-hidden":"true"}),
-          ]))),
-          node("p",{"data-review-rating-label":"","aria-live":"polite"},["Select your rating"]),
+        node("div",{class:"redcarpert-review-form-body"},[
+          field("Your name *","review-name",node("input",{id:"review-name",name:"customerName",type:"text",required:"",maxlength:"100",autocomplete:"name",placeholder:"Enter your name"})),
+          node("fieldset",{class:"redcarpert-review-rating"},[
+            node("legend",{},["Your rating *"]),
+            node("div",{class:"redcarpert-review-rating-options"},Array.from({length:5},(_,i)=>node("label",{class:"redcarpert-review-rating-option"},[
+              node("input",{type:"radio",name:"rating",value:String(i+1),required:"","aria-label":String(i+1)+" out of 5 stars"}),
+              node("i",{class:"fa-regular fa-star","aria-hidden":"true"}),
+            ]))),
+            node("p",{"data-review-rating-label":"","aria-live":"polite"},["Select your rating"]),
+          ]),
+          field("Your experience *","review-text",node("textarea",{id:"review-text",name:"review",required:"",maxlength:"2000",rows:"4",placeholder:"Tell us about your experience","aria-describedby":"review-character-count"}),[
+            node("p",{id:"review-character-count",class:"redcarpert-review-counter","data-review-counter":"","aria-live":"off"},["0 / 2000"]),
+          ]),
+          node("div",{class:"redcarpert-review-permission"},[
+            node("label",{class:"redcarpert-review-consent"},[
+              node("input",{type:"checkbox",name:"permissionToPublish",value:"yes"}),
+              node("span",{},["Allow Redcarpert to publish my review and display name."]),
+            ]),
+            node("p",{class:"redcarpert-review-privacy"},["Optional. You can share private feedback without giving permission."]),
+          ]),
         ]),
-        field("Your experience *","review-text",node("textarea",{id:"review-text",name:"review",required:"",maxlength:"2000",rows:"5"})),
-        node("p",{class:"redcarpert-review-counter","data-review-counter":"","aria-live":"off"},["0 / 2000"]),
-        node("label",{class:"redcarpert-review-consent"},[
-          node("input",{type:"checkbox",name:"permissionToPublish",value:"yes"}),
-          "I give Redcarpert permission to publish my review and display name on its website.",
+        node("div",{class:"redcarpert-review-form-footer"},[
+          node("button",{type:"submit",class:"redcarpert-review-send"},[node("i",{class:"fa-brands fa-whatsapp","aria-hidden":"true"}),"Send via WhatsApp"]),
+          node("p",{class:"redcarpert-review-privacy"},["Opens a draft in WhatsApp. You choose when to send it."]),
         ]),
-        node("p",{class:"redcarpert-review-privacy"},["Permission is optional. You can send private feedback without agreeing to publication. WhatsApp opens with your draft; you choose whether to send it."]),
-        node("button",{type:"submit",class:"redcarpert-review-send"},[node("i",{class:"fa-brands fa-whatsapp","aria-hidden":"true"}),"Send via WhatsApp"]),
       ]),
     ]),
   ]);
@@ -101,7 +111,7 @@ export function renderCustomerReviews(reviews:readonly CustomerReview[]=customer
   const {count,average}=reviewSummary(reviews);
   return [
     node("section",{class:"redcarpert-editorial-hero redcarpert-reviews-intro","aria-labelledby":"reviews-heading"},[
-      node("h2",{id:"reviews-heading"},["Kind Words From Our Brides"]),
+      node("h2",{id:"reviews-heading"},["Kind Words From ",node("span",{class:"redcarpert-heading-emphasis"},["Our Brides"])]),
       ...(demonstration?[node("p",{class:"redcarpert-review-demo-notice","data-review-demo":""},["Design preview — fictional reviews, not genuine customer feedback."])]:[]),
       node("p",{class:"redcarpert-editorial-lead"},["Real experiences. Beautiful memories."]),
       ...(average===null?[node("p",{},["Customer reviews will appear here once they are approved for publication."])]:[
@@ -112,7 +122,7 @@ export function renderCustomerReviews(reviews:readonly CustomerReview[]=customer
         ]),
       ]),
     ]),
-    ...(count?[node("section",{class:"redcarpert-review-list","aria-label":"Published customer reviews"},[
+    ...(count?[node("section",{class:"redcarpert-review-list","aria-label":demonstration?"Demonstration customer reviews":"Published customer reviews"},[
       node("div",{class:"redcarpert-review-grid","data-review-grid":""},reviews.map(reviewCard)),
       node("p",{class:"redcarpert-review-count","data-review-count":"",role:"status"},["Showing "+count+" of "+count+" reviews"]),
       node("button",{type:"button",class:"redcarpert-review-more","data-review-more":"",hidden:""},["Load More"]),
