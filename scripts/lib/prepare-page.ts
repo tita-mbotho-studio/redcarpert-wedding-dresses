@@ -24,7 +24,7 @@ export function preparePage(route: string) {
  const product = modernPage?.product ?? catalogueProducts.find(p=>p.previewRoute===route);
  const newCategory = catalogueCategories.slice(2).find(c => c.route.replace(/\/$/, '') === route);
  const categoryTemplate = newCategory ? {...sitePages['/product-category/mermaid'], route} : undefined;
- let original = product ? createProductDetailPreview(sitePages['/product/arabella'],product,undefined,modernPage) : categoryTemplate ?? (route === '/digital-lookbook' ? {...sitePages['/about-us'],route,title:'Digital Lookbook | Redcarpert Wedding Dresses',description:'Browse wedding dress styles online or in our downloadable lookbook.'} : sitePages[route]);
+ let original = product ? createProductDetailPreview(sitePages['/product/arabella'],product,undefined,modernPage) : categoryTemplate ?? (route === '/digital-lookbook' ? {...sitePages['/about-us'],route,title:'Digital Lookbook | Redcarpert Wedding Dresses',description:'Browse wedding dress styles online or in our downloadable lookbook.'} : route === '/reviews' ? {...sitePages['/about-us'],route,title:'Customer Reviews | Redcarpert Wedding Dresses',description:'Read published customer reviews and share your Redcarpert experience privately on WhatsApp.'} : sitePages[route]);
  // Replace inherited Bridal Vanesa catalogue browser-tab metadata without
  // modifying any approved page structure, product card or visual style.
  const listingMetadata: Record<string, {title:string; description:string}> = {

@@ -72,7 +72,7 @@ export function adaptNavigation(document: SiteDocumentData): SiteDocumentData {
   const catalogue = route === "/product" || /^\/product\/page\/\d+$/.test(route);
   const catalogueChild = /^\/(product\/|product-category\/|product-tag\/|marka\/)/.test(route) && !catalogue;
   const current = new Map<string, string>([
-    ["/", "15418"], ["/about-us", "15416"], ["/contact-us", "15417"], ["/wedding-moments", "16080"], ["/digital-lookbook", "16165"],
+    ["/", "15418"], ["/about-us", "15416"], ["/contact-us", "15417"], ["/wedding-moments", "16080"], ["/digital-lookbook", "16165"], ["/reviews", "16171"],
     ["/product-category/mermaid", "15421"], ["/product-category/ball_gown", "15422"],
     ...catalogueCategories.slice(2).map((category, index) => [category.route.replace(/\/$/, ""), String(16310 + index)] as const),
   ]).get(route) ?? (catalogue ? "15821" : undefined);
@@ -99,9 +99,9 @@ export function adaptNavigation(document: SiteDocumentData): SiteDocumentData {
     const className = classes.join(" ");
     if (className !== item.attrs.class) replacements.set(item, { ...item, attrs: { ...item.attrs, class: className } });
   };
-  const order = [0, 1, 5, 4, 2, 3];
-  const labels = ["Home", "Wedding Dresses", "Digital Lookbook", "Wedding Moments", "About Us", "Contact Us"];
-  order.forEach((index, i) => updateItem(items[index], labels[i], false, index === 5 ? "/digital-lookbook/" : undefined));
+  const order = [0, 1, 5, 4, 6, 2, 3];
+  const labels = ["Home", "Wedding Dresses", "Digital Lookbook", "Wedding Moments", "Reviews", "About Us", "Contact Us"];
+  order.forEach((index, i) => updateItem(items[index], labels[i], false, index === 5 ? "/digital-lookbook/" : index === 6 ? "/reviews/" : undefined));
   categories.slice(0, 2).forEach((item, i) => updateItem(item, i ? "Ball Gown" : "Mermaid"));
   // Add the three new categories without changing the captured menu validation.
   const sourceCategory = categories[0];

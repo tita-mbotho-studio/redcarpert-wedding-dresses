@@ -1,0 +1,44 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({args:['--no-sandbox']});
+try{
+ for(const width of [1440,1200,1024,1000,768,640,390,320]){
+  const page=await browser.newPage({viewport:{width,height:width<=640?680:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  let handoff;
+  await page.route('https://wa.me/**',route=>{handoff=route.request().url();return route.fulfill({status:200,contentType:'text/plain',body:'Test handoff only'});});
+  await page.goto('http://localhost:4173/redcarpert-wedding-dresses/reviews/',{waitUntil:'domcontentloaded'});
+  const open=page.locator('[data-review-open]');
+  await open.waitFor({state:'visible'});
+  assert.equal(await page.title(),'Customer Reviews | Redcarpert Wedding Dresses');
+  assert.equal(await page.locator('#header a[aria-current="page"][href$="/reviews/"]').count()>=1,true);
+  assert.equal(await page.locator('#footer a[href$="/reviews/"]').count(),1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+width);
+  await page.locator('#redcarpert-page-loader').waitFor({state:'hidden',timeout:30000});
+  await open.click();
+  const dialog=page.locator('[data-review-dialog]');
+  assert(await dialog.evaluate(el=>el.open));
+  const box=await dialog.boundingBox();
+  assert(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=page.viewportSize().height+1,'dialog overflow '+width);
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  assert(await open.evaluate(el=>el===document.activeElement));
+  await open.click();
+  await dialog.locator('button[type=submit]').click();
+  assert.equal(handoff,undefined);
+  await dialog.locator('#review-name').fill('Test & Bride');
+  await dialog.locator('input[name=rating][value="4"]').check();
+  await dialog.locator('#review-text').fill('Beautiful dress!\nThank you.');
+  assert.equal(await dialog.locator('[data-review-rating-label]').textContent(),'Satisfied');
+  assert.equal(await dialog.locator('.is-selected').count(),4);
+  if(width>640)await dialog.locator('input[name=permissionToPublish]').check();
+  await Promise.all([page.waitForURL('https://wa.me/**'),dialog.locator('button[type=submit]').click()]);
+  const url=new URL(handoff);
+  assert.equal(url.pathname,'/27680458811');
+  assert(url.searchParams.get('text').includes('*Name:* Test & Bride\n*Rating:* 4/5'));
+  assert(url.searchParams.get('text').includes('Beautiful dress!\nThank you.'));
+  assert(url.searchParams.get('text').includes('*Permission to publish:* '+(width>640?'Yes':'No')));
+  assert.deepEqual(errors,[]);
+  console.log('Reviews '+width+'px: layout, modal, keyboard, validation and WhatsApp handoff passed');
+  await page.close();
+ }
+}finally{await browser.close();}

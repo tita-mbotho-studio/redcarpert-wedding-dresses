@@ -61,6 +61,7 @@ export function adaptFooterBranding(document: SiteDocumentData): SiteDocumentDat
       { tag: "i", attrs: { class: "fa-brands fa-whatsapp", "aria-hidden": "true" }, children: [] },
       { tag: "span", attrs: {}, children: ["Book a Fitting"] },
     ] },
+    { tag: "a", attrs: { href: "/reviews/" }, children: ["Reviews"] },
   ] });
   const credit = slot(3, "block-13", "p");
   const [label, br, strong] = credit.children;

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseCustomerReviews, reviewSummary, renderCustomerReviews, customerReviews } from '../src/lib/customer-reviews.ts';
+import { preparePage } from '../scripts/lib/prepare-page.ts';
+import { createNodeRenderer } from '../scripts/lib/markup.ts';
+const valid={id:'review-test',customerName:'Test customer',rating:4,review:'Private test only <script>alert(1)</script>',date:'2026-11-30',permissionToPublish:true};
+const nodes=items=>items.flatMap(n=>typeof n==='string'?[]:[n,...nodes(n.children)]);
+test('customer reviews validate consent, dates, unique ids, ratings and content',()=>{
+ assert.equal(parseCustomerReviews([valid])[0].rating,4);
+ for(const override of [{rating:0},{rating:6},{rating:4.5},{rating:'5'},{permissionToPublish:false},{date:'2026-02-30'},{customerName:' '},{review:''},{id:'bad id'}])
+   assert.throws(()=>parseCustomerReviews([{...valid,...override}]));
+ assert.throws(()=>parseCustomerReviews([valid,valid]));
+ assert.deepEqual(reviewSummary([]),{count:0,average:null});
+ const items=parseCustomerReviews([valid,{...valid,id:'newer',rating:5,date:'2026-12-01'}]);
+ assert.equal(items[0].id,'newer');assert.deepEqual(reviewSummary(items),{count:2,average:4.5});
+});
+test('static reviews render safely and only show a rating summary when reviews exist',()=>{
+ const render=createNodeRenderer(['/reviews']);
+ const empty=renderCustomerReviews([]).map(render).join('');
+ assert(!empty.includes('redcarpert-review-average'));assert(empty.includes('once they are approved'));
+ const populated=renderCustomerReviews(parseCustomerReviews([valid])).map(render).join('');
+ assert(populated.includes('4.0 out of 5'));assert(populated.includes('Based on 1 published review'));
+ assert(populated.includes('&lt;script&gt;'));assert(!populated.includes('<script>'));
+ assert(populated.includes('method="dialog"'));
+ assert.equal(customerReviews.every(r=>r.permissionToPublish),true);
+});
+test('only dedicated reviews page contains review content; shared links reach all pages',()=>{
+ for(const route of ['/','/reviews','/about-us','/product']){
+  const list=nodes(preparePage(route).document.nodes);
+  assert.equal(list.filter(n=>Object.hasOwn(n.attrs,'data-review-dialog')).length,route==='/reviews'?1:0);
+  assert.equal(list.filter(n=>n.tag==='a'&&n.attrs.href==='/reviews/').length,2);
+  if(route==='/reviews')assert.equal(list.filter(n=>n.attrs.href==='/reviews/'&&n.attrs['aria-current']==='page').length,1);
+ }
+});

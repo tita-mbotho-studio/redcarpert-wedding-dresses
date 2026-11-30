@@ -1,0 +1,48 @@
+/* Reviews only: shared editorial typography, compact controls and responsive gutters. */
+#main-container [data-editorial-route="/reviews"] { width:100%; min-width:0; box-sizing:border-box; }
+#main-container [data-editorial-route="/reviews"] [hidden] { display:none !important; }
+#main-container .redcarpert-review-summary { margin:var(--redcarpert-space-24) auto 0; }
+#main-container .redcarpert-review-stars { display:inline-flex; gap:5px; justify-content:center; color:#98713d; font-size:18px; }
+#main-container .redcarpert-review-average { color:var(--redcarpert-control-ink); font:500 clamp(22px,3vw,32px)/1.4 Montserrat,sans-serif; margin:8px auto; }
+#main-container .redcarpert-review-list { margin:var(--redcarpert-space-32) auto; width:100%; }
+#main-container .redcarpert-review-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,24px); }
+#main-container .redcarpert-review-card { display:flex; flex-direction:column; align-items:center; min-width:0; padding:clamp(16px,2.5vw,28px); border:1px solid #e4dbd0; background:#fff; box-sizing:border-box; overflow-wrap:anywhere; }
+#main-container .redcarpert-review-card blockquote { margin:16px 0; padding:0; border:0; background:none; width:100%; color:#49413a; font:400 15px/1.75 "Open Sans",sans-serif; }
+#main-container .redcarpert-review-card blockquote p { margin:0; white-space:pre-wrap; }
+#main-container .redcarpert-review-attribution { margin-top:auto; padding-top:16px; border-top:1px solid #e4dbd0; width:100%; }
+#main-container .redcarpert-review-attribution h3 { margin:0 0 4px; color:var(--redcarpert-control-ink); font:500 14px/1.5 Montserrat,sans-serif; }
+#main-container .redcarpert-review-attribution :is(time,p) { font:400 13px/1.5 Montserrat,sans-serif; color:#706356; margin:4px 0 0; }
+#main-container .redcarpert-review-count { margin:24px auto 12px; }
+#main-container .redcarpert-review-share { background:#fdfbf8; padding:clamp(20px,4vw,40px) 16px; box-sizing:border-box; }
+#main-container :is(.redcarpert-review-send,.redcarpert-review-more) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; width:auto; max-width:100%; box-sizing:border-box; margin:12px auto 0; padding:10px 20px; border:1px solid #af9a83; border-radius:0; box-shadow:none; font:500 clamp(12px,1.2vw,14px)/1.4 Montserrat,sans-serif; text-transform:none; letter-spacing:.02em; cursor:pointer; white-space:normal; }
+#main-container .redcarpert-review-more { color:var(--redcarpert-control-ink); background:transparent; }
+#main-container .redcarpert-review-send { color:#fff; background:#25D366; border-color:#25D366; text-shadow:0 1px 2px rgba(0,0,0,.28); }
+#main-container .redcarpert-review-send:hover { background:#168544; border-color:#168544; }
+#main-container .redcarpert-review-more:hover { background:var(--redcarpert-control-ink); color:white; }
+#main-container [data-editorial-route="/reviews"] :is(button,input,textarea,a):focus-visible { outline:2px solid var(--redcarpert-control-focus); outline-offset:3px; }
+#main-container .redcarpert-review-dialog { position:fixed; inset:0; margin:auto; width:min(540px,calc(100% - 24px)); max-width:calc(100% - 24px); max-height:calc(100% - 24px); padding:0; border:1px solid #e4dbd0; border-radius:0; background:#fff; color:var(--redcarpert-control-ink); box-sizing:border-box; overflow:auto; overscroll-behavior:contain; }
+#main-container .redcarpert-review-dialog:not([open]) { display:none; }
+#main-container .redcarpert-review-dialog::backdrop { background:rgba(0,0,0,.65); }
+body:has(.redcarpert-review-dialog[open]) { overflow:hidden; }
+#main-container .redcarpert-review-dialog-inner { position:relative; padding:clamp(20px,4vw,32px); }
+#main-container .redcarpert-review-dialog h2 { margin:0 30px 12px; color:var(--redcarpert-control-ink); font:400 clamp(22px,3vw,28px)/1.3 Montserrat,sans-serif; }
+#main-container .redcarpert-review-dialog p { margin:8px auto; font:400 13px/1.6 "Open Sans",sans-serif; }
+#main-container .redcarpert-review-close { position:absolute; top:6px; right:6px; display:grid; place-items:center; padding:0; width:44px; height:44px; min-width:44px; background:transparent; color:var(--redcarpert-control-ink); border:0; cursor:pointer; font-size:20px; }
+#main-container .redcarpert-review-dialog form { display:flex; flex-direction:column; gap:12px; margin:20px 0 0; }
+#main-container .redcarpert-review-field { display:grid; gap:6px; min-width:0; }
+#main-container .redcarpert-review-dialog :is(label,legend) { font:500 13px/1.5 Montserrat,sans-serif; color:var(--redcarpert-control-ink); }
+#main-container .redcarpert-review-field :is(input,textarea) { display:block; width:100%; max-width:100%; box-sizing:border-box; min-height:44px; margin:0; padding:10px; border:1px solid #b9aa98; border-radius:0; background:#fff; color:var(--redcarpert-control-ink); font:400 16px/1.5 "Open Sans",sans-serif; }
+#main-container .redcarpert-review-field textarea { resize:vertical; min-height:100px; }
+#main-container .redcarpert-review-rating { min-width:0; padding:0; margin:0; border:0; }
+#main-container .redcarpert-review-rating legend { margin:0 auto; padding:0; }
+#main-container .redcarpert-review-rating-options { display:flex; justify-content:center; flex-wrap:wrap; }
+#main-container .redcarpert-review-rating-option { position:relative; display:grid; place-items:center; width:44px; height:44px; margin:0; cursor:pointer; color:#98713d; font-size:24px; }
+#main-container .redcarpert-review-rating-option input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+#main-container .redcarpert-review-rating-option:has(input:focus-visible) { outline:2px solid var(--redcarpert-control-focus); outline-offset:0; }
+#main-container .redcarpert-review-consent { display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; }
+#main-container .redcarpert-review-consent input { appearance:auto; flex:0 0 auto; width:18px; height:18px; margin:0; accent-color:#99001f; }
+#main-container .redcarpert-review-dialog .redcarpert-review-counter { margin:-8px auto 0; color:#706356; }
+#main-container .redcarpert-review-dialog .redcarpert-review-privacy { color:#706356; }
+@media (max-width:1000px) { #main-container .redcarpert-review-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:640px) { #main-container .redcarpert-review-grid { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion:reduce) { #main-container [data-editorial-route="/reviews"] * { transition:none !important; } }
