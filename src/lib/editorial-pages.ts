@@ -1,4 +1,5 @@
 import type { DocumentElement, DocumentNode, SiteDocumentData } from "@/types/site";
+import { renderCustomerReviews, demonstrationReviews } from "./customer-reviews.ts";
 import imageLinks from "../data/image-links.json" with { type: "json" };
 import { WHATSAPP_DISPLAY_NUMBER, WHATSAPP_NUMBER, buildWhatsAppUrl } from "../config/whatsapp.ts";
 import { generalFittingMessage } from "./whatsapp-messages.ts";
@@ -8,8 +9,8 @@ const node = (tag: string, attrs: Record<string, string>, children: DocumentNode
 const elements = (list: DocumentNode[]) => list.filter((x): x is DocumentElement => typeof x !== "string");
 const all = (list: DocumentNode[]): DocumentElement[] => elements(list).flatMap((x) => [x, ...all(x.children)]);
 
-type EditorialRoute = "/digital-lookbook" | "/wedding-moments" | "/about-us" | "/contact-us";
-const editorialRoutes: readonly EditorialRoute[] = ["/digital-lookbook", "/wedding-moments", "/about-us", "/contact-us"];
+type EditorialRoute = "/digital-lookbook" | "/wedding-moments" | "/about-us" | "/contact-us" | "/reviews";
+const editorialRoutes: readonly EditorialRoute[] = ["/digital-lookbook", "/wedding-moments", "/about-us", "/contact-us", "/reviews"];
 
 const p = (text: string) => node("p", {}, [text]);
 const h = (text: string, id?: string) => node("h2", id ? { id } : {}, [text]);
@@ -45,7 +46,8 @@ const contactPhoneCall = () => node("a", {
   "aria-label": "Call Redcarpert Wedding Dresses on " + WHATSAPP_DISPLAY_NUMBER,
 }, [node("i", { class: "fa-solid fa-phone", "aria-hidden": "true" }, []), "Call Us: " + WHATSAPP_DISPLAY_NUMBER]);
 
-function editorialContent(route: EditorialRoute): DocumentNode[] {
+function editorialContent(route: EditorialRoute, demonstration=false): DocumentNode[] {
+  if (route === "/reviews") return demonstration ? renderCustomerReviews(demonstrationReviews,true) : renderCustomerReviews();
   if (route === "/digital-lookbook") return [
     node("section", { class: "redcarpert-editorial-hero", "aria-labelledby": "redcarpert-lookbook-title" }, [
       node("p", { class: "redcarpert-editorial-eyebrow" }, ["THE BRIDAL EDIT"]),
@@ -167,7 +169,7 @@ function editorialContent(route: EditorialRoute): DocumentNode[] {
 
 /** Content-only substitution inside the captured page shell. No source CSS, header,
  * footer, main wrapper, responsive breakpoints, or image galleries are mutated. */
-export function adaptEditorialDocument(document: SiteDocumentData): SiteDocumentData {
+export function adaptEditorialDocument(document: SiteDocumentData, demonstration=false): SiteDocumentData {
   if (!editorialRoutes.includes(document.route as EditorialRoute)) return document;
   const route = document.route as EditorialRoute;
   const matches = all(document.nodes);
@@ -212,8 +214,8 @@ export function adaptEditorialDocument(document: SiteDocumentData): SiteDocument
       attrs: { ...pageTitle.attrs, class: "page-title redcarpert-editorial-page-title" },
     });
   }
-  replacements.set(title, { ...title, children: [route === "/digital-lookbook" ? "Digital Lookbook" : route === "/wedding-moments" ? "Wedding Moments" : route === "/about-us" ? "About Us" : "Contact Us"] });
-  replacements.set(box, { ...box, attrs: { ...box.attrs, class: route === "/wedding-moments" ? "content-box pexeto-woo-columns-4 redcarpert-moments-content-box" : box.attrs.class }, children: [node("div", { class: "redcarpert-editorial", "data-editorial-route": route }, editorialContent(route))] });
+  replacements.set(title, { ...title, children: [route === "/digital-lookbook" ? "Digital Lookbook" : route === "/wedding-moments" ? "Wedding Moments" : route === "/about-us" ? "About Us" : route === "/reviews" ? "Customer Reviews" : "Contact Us"] });
+  replacements.set(box, { ...box, attrs: { ...box.attrs, class: route === "/wedding-moments" ? "content-box pexeto-woo-columns-4 redcarpert-moments-content-box" : box.attrs.class }, children: [node("div", { class: "redcarpert-editorial", "data-editorial-route": route }, editorialContent(route,demonstration))] });
   const visit = (current: DocumentNode): DocumentNode => {
     if (typeof current === "string") return current;
     const chosen = replacements.get(current) ?? current;

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "demo-review-01",
+    "customerName": "Sample Bride A",
+    "rating": 5,
+    "review": "From my first fitting to collecting my dress, the team made me feel comfortable and confident. I loved the way my gown fitted on the day. Thank you for making the experience so special.",
+    "date": "2026-11-28",
+    "permissionToPublish": true
+  },
+  {
+    "id": "demo-review-02",
+    "customerName": "Sample Bride B",
+    "rating": 4,
+    "review": "A beautiful selection of dresses and a friendly team. I appreciated the advice during my fitting.",
+    "date": "2026-11-21",
+    "permissionToPublish": true
+  },
+  {
+    "id": "demo-review-03",
+    "customerName": "Sample Bride C",
+    "rating": 5,
+    "review": "I arrived unsure of which style would suit me. The team listened patiently, helped me compare different gowns and gave me time to make my decision. The final fitting made me feel ready for my wedding day, and I appreciated the care shown throughout the process.",
+    "date": "2026-11-14",
+    "permissionToPublish": true
+  },
+  {
+    "id": "demo-review-04",
+    "customerName": "Sample Bride D",
+    "rating": 3,
+    "review": "I was happy with the dress and the helpful fitting staff. I would have appreciated a little more communication before collection.",
+    "date": "2026-11-07",
+    "permissionToPublish": true
+  }
+]

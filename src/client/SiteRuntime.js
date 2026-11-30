@@ -59,6 +59,9 @@ export function SiteRuntime({ document: data, }) {
             const form = event.target;
             if (!(form instanceof HTMLFormElement))
                 return;
+            // Only the native private review dialog owns its own validated handoff.
+            if (form.matches("dialog[data-review-dialog] > .redcarpert-review-dialog-inner > form[data-review-form][method=dialog]"))
+                return;
             event.preventDefault();
             event.stopImmediatePropagation();
             if (form.matches(".woocommerce-ordering")) {

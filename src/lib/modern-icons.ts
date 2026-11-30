@@ -40,7 +40,8 @@ export function modernizeSiteIcons(document: SiteDocumentData): SiteDocumentData
   const fitList = one(elements([cols[2]]), n =>
     n.attrs.class === "redcarpert-footer-items", "fitting links");
   const controls = direct(fitList.children);
-  if (controls.length !== 1 || controls[0].tag !== "button"
+  if (controls.length !== 2 || controls[1].tag !== "a" || controls[1].attrs.href !== "/reviews/"
+    || controls[1].children.length !== 1 || controls[1].children[0] !== "Reviews" || controls[0].tag !== "button"
     || controls[0].attrs.class !== "redcarpert-footer-book"
     || controls[0].attrs["data-whatsapp-preview"] !== ""
     || !elements([controls[0]]).some(n=>n.tag==="i" && n.attrs.class==="fa-brands fa-whatsapp")) {
