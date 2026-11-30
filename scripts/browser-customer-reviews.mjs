@@ -1,5 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+const demonstration=process.argv.includes('--demo-reviews');
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{
  for(const width of [1440,1200,1024,1000,768,640,390,320]){
@@ -14,6 +15,14 @@ try{
   assert.equal(await page.locator('#header a[aria-current="page"][href$="/reviews/"]').count()>=1,true);
   assert.equal(await page.locator('#footer a[href$="/reviews/"]').count(),1);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+width);
+  if(demonstration){
+   const cards=page.locator('[data-review-id^="demo-"]');
+   assert.equal(await cards.count(),4);
+   assert.equal(await page.locator('[data-review-demo]').count(),1);
+   const layout=await page.locator('[data-review-grid]').evaluate(grid=>({columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,boxes:[...grid.children].map(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width,height:b.height,scroll:el.scrollWidth,client:el.clientWidth};})}));
+   assert.equal(layout.columns,width>1000?3:width>640?2:1);
+   assert(layout.boxes.every(b=>b.width>0&&b.height>0&&b.left>=-1&&b.right<=width+1&&b.scroll<=b.client+1),'card overflow '+width+JSON.stringify(layout));
+  }else assert.equal(await page.locator('[data-review-id^="demo-"]').count(),0);
   await page.locator('#redcarpert-page-loader').waitFor({state:'hidden',timeout:30000});
   await open.click();
   const dialog=page.locator('[data-review-dialog]');

@@ -1,5 +1,6 @@
 import type { DocumentElement, DocumentNode } from "../types/site.ts";
 import source from "../data/client-reviews.json" with { type: "json" };
+import demoSource from "../data/demo-reviews.json" with { type: "json" };
 
 export const REVIEWS_PAGE_SIZE = 9;
 export interface CustomerReview {
@@ -44,6 +45,8 @@ export function parseCustomerReviews(input: unknown): CustomerReview[] {
   }).sort((a,b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
 export const customerReviews = parseCustomerReviews(source);
+export const demonstrationReviews = parseCustomerReviews(demoSource);
+if(customerReviews.some(r=>r.id.startsWith("demo-"))) throw new Error("Demonstration reviews cannot enter published data");
 export function reviewSummary(reviews: readonly CustomerReview[]) {
   return {count: reviews.length, average: reviews.length ? reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length : null};
 }
@@ -93,17 +96,19 @@ function reviewDialog() {
     ]),
   ]);
 }
-export function renderCustomerReviews(reviews:readonly CustomerReview[]=customerReviews):DocumentNode[] {
+export function renderCustomerReviews(reviews:readonly CustomerReview[]=customerReviews, demonstration=false):DocumentNode[] {
+  if (!demonstration && reviews.some(r=>r.id.startsWith("demo-"))) throw new Error("Demonstration reviews require explicit preview mode");
   const {count,average}=reviewSummary(reviews);
   return [
     node("section",{class:"redcarpert-editorial-hero redcarpert-reviews-intro","aria-labelledby":"reviews-heading"},[
       node("h2",{id:"reviews-heading"},["Kind Words From Our Brides"]),
+      ...(demonstration?[node("p",{class:"redcarpert-review-demo-notice","data-review-demo":""},["Design preview — fictional reviews, not genuine customer feedback."])]:[]),
       node("p",{class:"redcarpert-editorial-lead"},["Real experiences. Beautiful memories."]),
       ...(average===null?[node("p",{},["Customer reviews will appear here once they are approved for publication."])]:[
         node("div",{class:"redcarpert-review-summary"},[
           stars(average),
           node("p",{class:"redcarpert-review-average"},[average.toFixed(1)+" out of 5"]),
-          node("p",{},["Based on "+count+" published "+(count===1?"review":"reviews")]),
+          node("p",{},["Based on "+count+(demonstration?" demonstration ":" published ")+(count===1?"review":"reviews")]),
         ]),
       ]),
     ]),

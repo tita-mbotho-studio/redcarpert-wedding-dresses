@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCustomerReviews, reviewSummary, renderCustomerReviews, customerReviews } from '../src/lib/customer-reviews.ts';
+import { parseCustomerReviews, reviewSummary, renderCustomerReviews, customerReviews, demonstrationReviews } from '../src/lib/customer-reviews.ts';
 import { preparePage } from '../scripts/lib/prepare-page.ts';
 import { createNodeRenderer } from '../scripts/lib/markup.ts';
 const valid={id:'review-test',customerName:'Test customer',rating:4,review:'Private test only <script>alert(1)</script>',date:'2026-11-30',permissionToPublish:true};
@@ -32,3 +32,16 @@ test('only dedicated reviews page contains review content; shared links reach al
   if(route==='/reviews')assert.equal(list.filter(n=>n.attrs.href==='/reviews/'&&n.attrs['aria-current']==='page').length,1);
  }
 });
+
+ test('four clearly marked fictional reviews are opt-in and excluded from production',()=>{
+ const render=createNodeRenderer(['/reviews']);
+ assert.equal(demonstrationReviews.length,4);
+ assert.deepEqual(reviewSummary(demonstrationReviews),{count:4,average:4.25});
+ assert.throws(()=>renderCustomerReviews(demonstrationReviews),/explicit preview/);
+ const preview=preparePage('/reviews',true).document.nodes.map(render).join('');
+ const normal=preparePage('/reviews').document.nodes.map(render).join('');
+ assert(preview.includes('fictional reviews'));assert(preview.includes('Based on 4 demonstration reviews'));
+ assert.equal((preview.match(/data-review-id="demo-/g)||[]).length,4);
+ assert(!normal.includes('data-review-demo'));assert(!normal.includes('Sample Bride'));
+ assert(!preparePage('/',true).document.nodes.map(render).join('').includes('Sample Bride'));
+ });

@@ -20,6 +20,7 @@ import { assets, track, prefix, copyTrackedAssets } from './lib/assets';
 import { preparePage } from './lib/prepare-page';
 const base = REPOSITORY_BASE;
 const root = '.generated';
+const demonstrationReviews = process.argv.includes('--demo-reviews');
 // Validate all catalogue records and public routes before clearing prior generated files.
 validateCatalogue(catalogueProducts);
 validateDressGalleryMappings();
@@ -55,7 +56,7 @@ await sharp('public/redcarpert/brand/redcarpert-logo.png')
   .webp({quality:84,effort:5})
   .toFile(path.join(faviconRoot,'redcarpert-logo-optimized.webp'));
 for(const route of routes) {
- const {document: preparedDocument,product,modernPage} = preparePage(route);
+ const {document: preparedDocument,product,modernPage} = preparePage(route,demonstrationReviews);
  const message = product ? dressFittingMessage(product,modernPage) : generalFittingMessage();
  const whatsappHref = buildWhatsAppUrl(message);
  const document = directWhatsAppHandoffs(preparedDocument,whatsappHref);

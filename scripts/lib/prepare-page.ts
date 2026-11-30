@@ -19,7 +19,7 @@ import { siteMetadata } from '../../src/data/metadata.ts';
 import { refineTextHierarchy } from '../../src/lib/text-hierarchy.ts';
 
 /** Produce the existing approved page tree without touching its structure. */
-export function preparePage(route: string) {
+export function preparePage(route: string, demonstration=false) {
  const modernPage = modernTraditionPageForRoute(route);
  const product = modernPage?.product ?? catalogueProducts.find(p=>p.previewRoute===route);
  const newCategory = catalogueCategories.slice(2).find(c => c.route.replace(/\/$/, '') === route);
@@ -52,7 +52,7 @@ export function preparePage(route: string) {
  if(Object.hasOwn(listingMetadata,route)) original={...original,...listingMetadata[route]};
  if(route === '/') original = {...original, title:siteMetadata.title, description:siteMetadata.description};
  if(['/about-us','/contact-us','/wedding-moments'].includes(route)) original = {...original,title:route==='/about-us'?'About Us | Redcarpert Wedding Dresses':route==='/contact-us'?'Contact Us | Redcarpert Wedding Dresses':'Wedding Moments | Redcarpert Wedding Dresses',description:route==='/about-us'?"Learn about our wedding dress collections and book a fitting on WhatsApp.":route==='/contact-us'?'Book a wedding dress fitting in Pomona, Kempton Park. The exact address is shared on WhatsApp after confirmation.':'Browse wedding photos and videos in the Wedding Moments gallery.'};
- const editorial = adaptEditorialDocument(adaptFooterBranding(correctFooterLinks(adaptLogo(adaptNavigation(addHomepageFooter(adaptHomepageBackgrounds(adaptHomepageCollectionYears(adaptSiteDocument(adaptCatalogue(adaptFooterSocials(original),catalogueProducts),contentAdaptations))),sitePages['/about-us']))))));
+ const editorial = adaptEditorialDocument(adaptFooterBranding(correctFooterLinks(adaptLogo(adaptNavigation(addHomepageFooter(adaptHomepageBackgrounds(adaptHomepageCollectionYears(adaptSiteDocument(adaptCatalogue(adaptFooterSocials(original),catalogueProducts),contentAdaptations))),sitePages['/about-us']))))),demonstration);
  // Final icon pass runs only after the canonical layout/branding guards.
  const document = refineTextHierarchy(modernizeSiteIcons(editorial));
  return {document, product, modernPage};
