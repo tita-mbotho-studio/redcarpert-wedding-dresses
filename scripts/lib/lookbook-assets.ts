@@ -17,8 +17,8 @@ export const LOOKBOOK_PROFILES = {
   detailed: {dpi:220,quality:86},
 } as const;
 export type LookbookProfile = keyof typeof LOOKBOOK_PROFILES;
-export const DEFAULT_LOOKBOOK_PROFILE: LookbookProfile = "balanced";
-const cacheVersion="pdf-jpeg-srgb-444-v1";
+export const DEFAULT_LOOKBOOK_PROFILE: LookbookProfile = "detailed";
+const cacheVersion="pdf-jpeg-baseline-srgb-444-v2";
 export function lookbookPhotoBounds(profile:LookbookProfile) {
   const settings=LOOKBOOK_PROFILES[profile];
   if(!settings)throw new Error("Unknown PDF image profile "+profile);
@@ -38,6 +38,7 @@ export interface ImageAuditEntry {
   readonly sourceByteSize: number;
   readonly profile: LookbookProfile;
   readonly format: "jpeg";
+  readonly encoding: "baseline";
   readonly sha256: string;
   // Encoded, auto-oriented dimensions, not the original dimensions.
   readonly width: number;
@@ -128,13 +129,26 @@ export async function prepareOptimizedLookbookPhoto(original:Buffer,id:string,pr
   const result=await sharp(original).rotate().resize({
     ...bounds,fit:"inside",withoutEnlargement:true,kernel:"lanczos3",
   }).toColourspace("srgb").flatten({background:"#FDFBF8"})
-    .jpeg({quality:LOOKBOOK_PROFILES[profile].quality,chromaSubsampling:"4:4:4",mozjpeg:true})
+    // Avoid progressive scan decoding in PDF readers. Retain the other
+    // MozJPEG quality optimisations without enabling the progressive preset.
+    .jpeg({quality:LOOKBOOK_PROFILES[profile].quality,chromaSubsampling:"4:4:4",
+      progressive:false,optimiseScans:false,optimiseCoding:true,
+      trellisQuantisation:true,overshootDeringing:true,quantisationTable:3})
     .toBuffer({resolveWithObject:true});
   const oriented=meta.orientation!==undefined&&meta.orientation>=5&&meta.orientation<=8;
   const sourceWidth=oriented?meta.height!:meta.width!;
   const sourceHeight=oriented?meta.width!:meta.height!;
   assertOptimizedDimensions(sourceWidth,sourceHeight,result.info.width,result.info.height,profile,id);
+  assertBaselineLookbookJpeg(await sharp(result.data).metadata(),id);
   return result.data;
+}
+
+/** Reject progressive or non-RGB cache files rather than reintroducing
+ * the previous progressive JPEG rendering path into the distributed PDF. */
+export function assertBaselineLookbookJpeg(meta:{format?:string;isProgressive?:boolean;space?:string;chromaSubsampling?:string;hasAlpha?:boolean},id:string):void {
+  if(meta.format!=="jpeg"||meta.isProgressive!==false||meta.space!=="srgb"||
+      meta.chromaSubsampling!=="4:4:4"||meta.hasAlpha)
+    throw new Error("Expected baseline sRGB 4:4:4 PDF JPEG: "+id);
 }
 
 export function assertOptimizedDimensions(sourceWidth:number,sourceHeight:number,width:number,height:number,profile:LookbookProfile,id:string):void {
@@ -164,8 +178,9 @@ async function cachedOptimizedPhoto(product:CatalogueProduct,profile:LookbookPro
     audit=JSON.parse(await readFile(record,"utf8")) as ImageAuditEntry;
     const encoded=await readFile(file);
     const meta=await sharp(encoded).metadata();
+    assertBaselineLookbookJpeg(meta,product.id);
     if(audit.id!==product.id||audit.sourceUrl!==product.image||audit.profile!==profile||
-       audit.format!=="jpeg"||meta.format!=="jpeg"||meta.width!==audit.width||meta.height!==audit.height||
+       audit.format!=="jpeg"||audit.encoding!=="baseline"||meta.format!=="jpeg"||meta.width!==audit.width||meta.height!==audit.height||
        audit.byteSize!==encoded.length||audit.sha256!==sha256(encoded)||
        !Number.isSafeInteger(audit.sourceByteSize)||audit.sourceByteSize<1)
       throw new Error("Stale PDF image cache "+product.id);
@@ -185,7 +200,7 @@ async function cachedOptimizedPhoto(product:CatalogueProduct,profile:LookbookPro
     if(output.format!=="jpeg"||!output.width||!output.height)throw new Error("Invalid optimized PDF JPEG "+product.id);
     const effectiveDpi=estimateLookbookPrintDpi(output.width,output.height);
     audit={id:product.id,sourceUrl:product.image,sourceWidth,sourceHeight,sourceByteSize:original.length,
-      profile,format:"jpeg",width:output.width,height:output.height,effectiveDpi,
+      profile,format:"jpeg",encoding:"baseline",width:output.width,height:output.height,effectiveDpi,
       printReady:effectiveDpi>=300,byteSize:encoded.length,sha256:sha256(encoded)};
     await mkdir(directory,{recursive:true});
     await writeFile(file,encoded);

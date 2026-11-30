@@ -107,8 +107,10 @@ test('optimized-image fallback remains central, rather than hardcoded per page',
     assert(!/w-\d+,h-\d+,c-at_max/.test(source),file+' hardcodes a duplicate CDN transform');
   }
   const pipeline=readFileSync('scripts/lib/lookbook-assets.ts','utf8');
-  assert(!/\.resize\(/.test(pipeline),'PDF images must never be resized');
-  assert(!/\.jpeg\(/.test(pipeline),'PDF images must never undergo lossy JPEG encoding');
-  assert(pipeline.includes('palette:false'),'PDF PNG encoding must not quantize source pixels');
+  assert(pipeline.includes('...bounds,fit:"inside",withoutEnlargement:true'),'PDF-only resizing must fit the placed photo box without upscaling or cropping');
+  assert(pipeline.includes('const original=await loadOriginal()'),'PDF encoding must use the original client image, not a web derivative');
+  assert(pipeline.includes('chromaSubsampling:"4:4:4"'),'PDF JPEG must retain full chroma sampling');
+  assert(pipeline.includes('progressive:false,optimiseScans:false'),'PDF JPEG must use baseline encoding');
+  assert(pipeline.includes('assertOptimizedDimensions'),'PDF image dimensions must be validated');
   assert(pipeline.includes('estimateLookbookPrintDpi'),'PDF print quality must be audited');
 });

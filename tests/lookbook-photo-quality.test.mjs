@@ -118,7 +118,7 @@ test('repeated network timeout eventually fails the PDF build after three attemp
 });
 
 test('PDF profiles cap the actual printed photo area at 180, 200 or 220 DPI',()=>{
- assert.equal(DEFAULT_LOOKBOOK_PROFILE,'balanced');
+ assert.equal(DEFAULT_LOOKBOOK_PROFILE,'detailed');
  assert.deepEqual(lookbookPhotoBounds('compact'),{width:1205,height:1162});
  assert.deepEqual(lookbookPhotoBounds('balanced'),{width:1339,height:1291});
  assert.deepEqual(lookbookPhotoBounds('detailed'),{width:1472,height:1420});
@@ -133,6 +133,8 @@ test('oversized photographs become bounded high-quality JPEGs without cropping o
   const meta=await sharp(jpeg).metadata();
   assert.equal(meta.format,'jpeg');
   assert.equal(meta.space,'srgb');
+  assert.equal(meta.isProgressive,false);
+  assert.equal(meta.chromaSubsampling,'4:4:4');
   assert.equal(meta.height,lookbookPhotoBounds(profile).height);
   assertOptimizedDimensions(width,height,meta.width,meta.height,profile,'large-photo');
   assert(Math.abs(meta.width/meta.height-width/height)<.002);
@@ -156,8 +158,8 @@ test('EXIF rotation is respected before calculating PDF dimensions',async()=>{
   .jpeg().withMetadata({orientation:6}).toBuffer();
  const jpeg=await prepareOptimizedLookbookPhoto(original,'rotated');
  const meta=await sharp(jpeg).metadata();
- assert.equal(meta.height,1291);
- assertOptimizedDimensions(1000,1800,meta.width,meta.height,'balanced','rotated');
+ assert.equal(meta.height,1420);
+ assertOptimizedDimensions(1000,1800,meta.width,meta.height,'detailed','rotated');
 });
 
 test('dimension policy rejects upscaling, crop, excess DPI and invalid images',async()=>{
@@ -213,4 +215,16 @@ test('legacy PNG buffer callers still stage photos as local files, not inline da
   assert.deepEqual(await readFile(join(folder,'photo-'+(images.length-1)+'.png')),png);
   assert(html.length<200000,'HTML should stay small regardless of image payload size');
  }finally{await rm(folder,{recursive:true,force:true});}
+});
+
+
+test('default PDF profile encodes baseline JPEG and never reuses a progressive encoding',async()=>{
+ const {assertBaselineLookbookJpeg}=await import('../scripts/lib/lookbook-assets.ts');
+ const original=await sharp({create:{width:1800,height:2400,channels:3,background:'#ede6dd'}}).jpeg({progressive:true,chromaSubsampling:'4:4:4'}).toBuffer();
+ const meta=await sharp(original).metadata();
+ assert.throws(()=>assertBaselineLookbookJpeg(meta,'progressive'),/Expected baseline/);
+ const encoded=await prepareOptimizedLookbookPhoto(original,'default-profile');
+ const final=await sharp(encoded).metadata();
+ assert.equal(final.height,1420);
+ assert.doesNotThrow(()=>assertBaselineLookbookJpeg(final,'default-profile'));
 });
