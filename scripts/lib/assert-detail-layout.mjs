@@ -21,7 +21,10 @@ export async function assertDetailLayout(page,width,label){
     fits:lines.length>0&&lines.every(r=>r.left>=bounds.left-2&&r.right<=bounds.right+2),
     whiteSpace:getComputedStyle(el).whiteSpace};
   });
-  return {root:rect(element),gallery:rect(gallery),summary:rect(summary),card:rect(card),
+  const size=card?.querySelector('[data-available-sizes]');
+  const sizeBox=rect(size),cardBox=rect(card);
+  const sizeFits=!!sizeBox&&!!cardBox&&sizeBox.width>0&&sizeBox.height>0&&sizeBox.top>=cardBox.top-2&&sizeBox.bottom<=cardBox.bottom+2&&sizeBox.left>=cardBox.left-2&&sizeBox.right<=cardBox.right+2;
+  return {sizeFits, sizeText:size?.textContent?.trim(),root:rect(element),gallery:rect(gallery),summary:rect(summary),card:rect(card),
    related:rect(element.querySelector(':scope > .redcarpert-related-dresses')),
    columns:getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,prices};
  });
@@ -38,6 +41,7 @@ export async function assertDetailLayout(page,width,label){
   assert(Math.abs(layout.card.width-layout.gallery.width)<=2,prefix+'stacked card must fill gallery width');
  }
  assert(layout.card.left>=layout.root.left-2&&layout.card.right<=layout.root.right+2,prefix+'card exceeds product width');
+ assert(layout.sizeFits&&/^\d+ – \d+$/.test(layout.sizeText),prefix+'available size range must be visible and fit the card');
  assert.equal(layout.prices.length,2,prefix+'both price fields must remain');
  assert(layout.prices.every(p=>p.fits&&p.whiteSpace==='nowrap'&&p.fontSize>=18),prefix+'complete readable price amounts must fit: '+JSON.stringify(layout.prices));
  assert.equal(layout.prices[0].fontSize,layout.prices[1].fontSize,prefix+'sale/rental sizes must match');

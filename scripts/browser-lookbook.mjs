@@ -35,11 +35,12 @@ try {
     rental:card.querySelector('[data-book-rental-price]')?.textContent,
     saleLabel:card.querySelector('[data-book-sale-label]')?.textContent,
     name:card.querySelector('h3')?.textContent,
+    sizes:card.querySelector('[data-book-available-sizes]')?.textContent,
     conditionNote:card.querySelector('.redcarpert-book-condition-note')?.textContent,
   })));
   assert.equal(new Set(displayed.map(item=>item.id)).size,products.dresses.length);
   assert.equal(new Set(displayed.map(item=>item.entryId)).size,placements.length);
-  assert.equal(displayed.filter(item=>item.category==='modern_tradition').length,6);
+  assert.equal(displayed.filter(item=>item.category==='modern_tradition').length,7);
   for (const item of displayed.filter(item=>item.category==='modern_tradition')) {
     const placement=placements.find(p=>p.id===item.entryId);
     assert(placement?.isModernTradition);
@@ -51,6 +52,7 @@ try {
     assert.equal(entry.saleLabel,salePriceLabelForDress(entry.id),entry.id+' sale label mismatch');
     const product=catalogueProducts.find(p=>p.id===entry.id);
     assert(product,'missing book catalogue identity: '+entry.id);
+    assert.equal(entry.sizes,'Available Sizes: '+product.availableSizes,entry.id+' size range mismatch');
     assert.equal(entry.name,product.name,entry.id+' must match catalogue name');
     assert(!/Dress reference:/i.test(entry.name),entry.id+' name must not include a dress reference');
     assert.equal(entry.conditionNote,RENTAL_CONDITION_NOTE,entry.id+' must show the condition-based rental note');
@@ -113,6 +115,17 @@ try {
    await next.click();
    assert.equal(await page.locator('[data-book-status]').textContent(),'Page '+i+' of '+pageCount);
    assert.equal(await page.locator('.redcarpert-book-page.is-current').count(),1);
+   if(i<pageCount){
+    const fit=await page.locator('.redcarpert-book-page.is-current').evaluate(dress=>{
+     const copy=dress.querySelector('.redcarpert-book-copy'), sizes=copy.querySelector('[data-book-available-sizes]');
+     if(!sizes)return false;
+     const frame=copy.getBoundingClientRect(),range=document.createRange();
+     range.selectNodeContents(sizes);
+     const lines=[...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0);
+     return copy.scrollHeight<=copy.clientHeight+2&&lines.length>0&&lines.every(rect=>rect.left>=frame.left-2&&rect.right<=frame.right+2&&rect.top>=frame.top-2&&rect.bottom<=frame.bottom+2);
+    });
+    assert(fit,width+'px page '+i+' size and detail text must fit the leaf');
+   }
    if(i===2) {
     const layout=await page.locator('.redcarpert-book-page.is-current').evaluate(dress=>{
       const leaf=dress.getBoundingClientRect();
