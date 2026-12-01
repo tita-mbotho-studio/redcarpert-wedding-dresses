@@ -28,3 +28,31 @@ export function workerCount(value) {
  if(!Number.isSafeInteger(workers)||workers<1||workers>4)throw new Error('Browser workers must be an integer from 1 to 4');
  return workers;
 }
+
+/** Split only by existing viewports: no assertions or routes are omitted. */
+export const splitWidths=Object.freeze({
+ 'scripts/browser-lookbook-enhanced.mjs':[1440,768,390],
+ 'scripts/browser-check.mjs':[1440,768,390],
+ 'scripts/browser-content-alignment.mjs':[320,390,768,1024,1440],
+});
+export function taskPlan(mode,split=false,accelerated=false){
+ if(accelerated&&mode!=='full')throw Error('Accelerated traversal requires full mode');
+ return browserPlan(mode).map(entry=>accelerated&&entry.script.endsWith('/browser-lookbook-enhanced.mjs')?{...entry,args:[...entry.args,'--accelerated']}:entry).flatMap(entry=>split&&splitWidths[entry.script]
+  ?splitWidths[entry.script].map(width=>({...entry,args:[...entry.args,'--width='+width]}))
+  :[entry]);
+}
+export function selectedWidths(args,allowed,modeArgs=[]){
+ const widths=args.filter(arg=>arg.startsWith('--width='));
+ if(widths.length>1||args.some(arg=>!modeArgs.includes(arg)&&!arg.startsWith('--width=')))throw Error('Invalid browser task arguments');
+ if(!widths.length)return allowed;
+ const value=Number(widths[0].slice(8));
+ if(!allowed.includes(value))throw Error('Invalid browser viewport');
+ return [value];
+}
+export function taskName(entry){
+ return entry.script.split('/').at(-1).replace('.mjs','')+(entry.args.find(a=>a.startsWith('--width='))?.replace('--width=','-')??'');
+}
+export function shardPlan(plan,index=1,total=1){
+ if(!Number.isInteger(index)||!Number.isInteger(total)||index<1||total<1||index>total||total>plan.length)throw Error('Invalid browser shard');
+ return plan.filter((_,i)=>i%total===index-1);
+}

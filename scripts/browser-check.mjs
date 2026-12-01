@@ -13,8 +13,9 @@ const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
 const bookPages=lookbookPlacements(catalogueProducts).length+2;
 const results=[];
 const exhaustive=!process.argv.includes('--representative');
-if(process.argv.slice(2).some(arg=>!['--exhaustive','--representative'].includes(arg)))throw Error('Unknown route audit mode');
-const plan=routeAuditPlan(routes,catalogueProducts,exhaustive);
+import {selectedWidths} from './lib/browser-suite.mjs';
+const widths=selectedWidths(process.argv.slice(2),[1440,768,390],['--exhaustive','--representative']);
+const plan=routeAuditPlan(routes,catalogueProducts,exhaustive).filter(entry=>widths.includes(entry.width));
 const reportDir=process.env.REDCARPERT_BROWSER_REPORT_DIR??'.cache/browser-reports/general';
 await mkdir(reportDir,{recursive:true});
 const browser=await chromium.launch({args:['--no-sandbox']});
@@ -107,12 +108,14 @@ try{
   }finally{await context.close();}
   console.log('Route audit PASS '+width+'px: '+cases.length+' routes, '+cases.filter(item=>item.reload).length+' reloads');
  }
+ if(widths.includes(1440)){
  const page=await browser.newPage();
  const response=await page.goto(origin+base+'/not-a-page/');
  assert.equal(response.status(),404);
  assert.match(await page.locator('h1').textContent(),/Page not found/i);
  results.push({route:'404',status:response.status()});
  await page.close();
+ }
  console.log('Completed '+results.length+' cases');
 }finally{
  await writeFile(reportDir+'/route-audit.json',JSON.stringify(results,null,2));

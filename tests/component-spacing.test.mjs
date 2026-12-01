@@ -42,5 +42,6 @@ test('price groups and fitting controls use consistent spacing without resizing 
 test('browser regression checks exercise the computed spacing on existing routes',()=>{
  const browser=read('scripts/browser-content-alignment.mjs');
  for(const prop of ['captionGap','captionTop','filterGap','priceGap','priceSeparator','priceLabelGap','fittingGap','contactGap','footerGap'])assert(browser.includes('spacing.'+prop));
- assert.match(browser,/for\(const width of \[320,390,768,1024,1440\]\)/);
+ assert.match(browser,/selectedWidths\(process\.argv\.slice\(2\),\[320,390,768,1024,1440\]\)/);
+ assert.match(browser,/for\(const width of widths\)/);
 });

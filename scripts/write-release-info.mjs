@@ -11,6 +11,7 @@ const routes=JSON.parse(await readFile('.generated/routes.json','utf8'));
 const marker={
  policyVersion:RELEASE_POLICY_VERSION,
  sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+ sourceTree:execFileSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).trim(),
  origin:PUBLIC_SITE_ORIGIN,base:REPOSITORY_BASE,mode,routeCount:routes.length,
  pdf:{path:pdfPath,bytes:pdf.length,sha256:createHash('sha256').update(pdf).digest('hex')},
 };
