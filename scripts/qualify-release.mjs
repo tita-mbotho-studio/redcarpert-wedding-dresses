@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {snapshotArtifact} from './lib/artifact-integrity.mjs';
+import {qualificationContext} from './lib/qualification-context.mjs';
+import {assertQualification,QUALIFICATION_VERSION} from './lib/promotion-policy.mjs';
+import {RELEASE_POLICY_VERSION} from './lib/release-policy.mjs';
+assert.equal(process.env.REDCARPERT_RELEASE_MODE,'full','Only full verification can qualify a candidate');
+const expected=qualificationContext(process.env.GITHUB_RUN_ID,process.env.GITHUB_RUN_ATTEMPT);
+const manifest=JSON.parse(await readFile('.cache/release-manifest.json','utf8'));
+const marker=JSON.parse(await readFile('dist/release-info.json','utf8'));
+assert.equal(marker.policyVersion,RELEASE_POLICY_VERSION);
+const metadata={...expected,version:QUALIFICATION_VERSION,sourceSha:manifest.commit,mode:'full',artifactSha256:manifest.sha256};
+assertQualification(metadata,expected,manifest,await snapshotArtifact('dist'),marker);
+await writeFile('.cache/release-qualification.json',JSON.stringify(metadata,null,2)+'\n');
+console.log('Qualified candidate tree '+metadata.sourceTree+'; artifact '+metadata.artifactSha256);

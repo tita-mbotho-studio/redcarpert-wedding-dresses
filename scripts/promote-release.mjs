@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFile,mkdir,mkdtemp,rm,rename} from 'node:fs/promises';
+import {join} from 'node:path';
+import {snapshotArtifact} from './lib/artifact-integrity.mjs';
+import {qualificationContext} from './lib/qualification-context.mjs';
+import {assertTrustedRun,assertQualification} from './lib/promotion-policy.mjs';
+import {RELEASE_POLICY_VERSION} from './lib/release-policy.mjs';
+const env=process.env,repo=env.GITHUB_REPOSITORY,id=env.CANDIDATE_RUN;
+assert.match(id??'',/^[1-9]\d{0,19}$/);
+const gh=endpoint=>JSON.parse(execFileSync('gh',['api',endpoint],{encoding:'utf8',timeout:15000}));
+const endpoint='repos/'+repo+'/actions/runs/'+id;
+const run=gh(endpoint);
+const job=gh(endpoint+'/attempts/'+run.run_attempt+'/jobs?per_page=100').jobs.find(j=>j.name==='verify');
+assertTrustedRun(run,job,repo,id);
+const name='release-candidate-'+run.run_attempt;
+const artifacts=gh(endpoint+'/artifacts?per_page=100').artifacts.filter(a=>a.name===name&&!a.expired);
+assert.equal(artifacts.length,1,'Exactly one unexpired candidate artifact required');
+await mkdir('.cache',{recursive:true});
+const temp=await mkdtemp('.cache/promotion-');
+try{
+ execFileSync('gh',['run','download',id,'--repo',repo,'--name',name,'--dir',temp],{stdio:'inherit',timeout:90000});
+ const metadata=JSON.parse(await readFile(join(temp,'.cache/release-qualification.json'),'utf8'));
+ const manifest=JSON.parse(await readFile(join(temp,'.cache/release-manifest.json'),'utf8'));
+ const marker=JSON.parse(await readFile(join(temp,'dist/release-info.json'),'utf8'));
+ const expected=qualificationContext(id,run.run_attempt);
+ assert.equal(marker.policyVersion,RELEASE_POLICY_VERSION);
+ assertQualification(metadata,expected,manifest,await snapshotArtifact(join(temp,'dist')),marker);
+ const source=gh('repos/'+repo+'/git/commits/'+metadata.sourceSha);
+ assert.equal(source.tree.sha,expected.sourceTree,'Candidate source commit does not match approved tree');
+ if(run.event==='workflow_dispatch')assert.equal(run.head_sha,metadata.sourceSha,'Candidate was not built from dispatched ref');
+ await rm('dist',{recursive:true,force:true});
+ await rename(join(temp,'dist'),'dist');
+ await rename(join(temp,'.cache/release-manifest.json'),'.cache/release-manifest.json');
+ await rename(join(temp,'.cache/release-qualification.json'),'.cache/release-qualification.json');
+ console.log('Promoted verified candidate '+id+'; exact artifact '+manifest.sha256);
+}finally{await rm(temp,{recursive:true,force:true});}
