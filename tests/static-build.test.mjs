@@ -339,7 +339,7 @@ test('release readiness: all public pages have Redcarpert metadata and safe outb
   }
 });
 
-test('release readiness: automatic main deployment and read-only PR verification preserve release gates',()=>{
+test('release readiness: automatic main deployment and manual read-only verification preserve release gates',()=>{
   const yaml=readFileSync('.github/workflows/pages.yml','utf8').replace(/\r\n?/g,'\n');
   assert.match(yaml,/^  workflow_dispatch:$/m,'explicit full reruns remain available');
   assert.match(yaml,/^  push:\n    branches: \[main\]$/m,'only main pushes automatically initiate deployment');
@@ -355,8 +355,8 @@ test('release readiness: automatic main deployment and read-only PR verification
   assert.match(yaml,/actions\/deploy-pages@/);
   const verification=readFileSync('.github/workflows/verify.yml','utf8').replace(/\r\n?/g,'\n');
   assert.match(verification,/^  workflow_dispatch:$/m);
-  assert.match(verification,/^  pull_request:\n    branches: \[main\]\n    types: \[opened, synchronize, reopened\]$/m);
-  assert.doesNotMatch(verification,/^  (?:push|issue_comment|pull_request_target):/m);
+  assert.doesNotMatch(verification,/^  (?:push|pull_request|issue_comment|pull_request_target|schedule):/m,'routine branch and PR changes must not trigger verification');
+  assert.match(verification,/if: github\.event_name == 'workflow_dispatch' && github\.actor_id == '218141638'/,'manual verification is owner-authorized');
   assert.doesNotMatch(verification,/pages: write|id-token: write|actions\/deploy-pages@/);
   assert.match(verification,/node scripts\/qualify-release\.mjs/);
 });
