@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: github-pages
+  group: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/deploy-redcarpert '))) && 'github-pages' || format('ignored-release-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   build:
@@ -66,6 +66,8 @@ jobs:
           test -n "$SITE_ORIGIN"
           echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
           echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
+      - name: Check dependency security
+        run: npm audit --package-lock-only --audit-level=critical
       - name: Attempt qualified artifact promotion
         id: promotion
         if: steps.authorize.outputs.candidate_run != ''
@@ -74,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ steps.authorize.outputs.candidate_run }}
         run: node scripts/promote-release.mjs
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-fund --no-audit
         if: steps.promotion.outcome != 'success'
       - run: env -u REDCARPERT_SITE_BASE -u REDCARPERT_SITE_ORIGIN npm test
         if: steps.promotion.outcome != 'success'

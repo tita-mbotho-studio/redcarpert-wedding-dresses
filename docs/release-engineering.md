@@ -25,3 +25,5 @@ Promotion requires an owner-authorized successful verify.yml run and its success
 Inspect the verification/production run and diagnostics. Fix failures on an implementation branch, never bypass the verification gate. Use the manual full release mode for a new approved current-main deployment if the trusted baseline or candidate is unavailable. The release workflow verifies the live identity, key routes and PDF checksum after publishing. No automatic deployment is enabled.
 
 The initial Implementation 92 benchmark uses a disposable branch and no Pages write permissions. Do not merge benchmark workflows or treat their artifacts as qualified production candidates.
+
+The dependency install prefers the npm cache and performs one explicit critical-severity audit. The production audit also runs for promoted artifacts, using the exact approved lockfile. An unavailable audit or critical finding stops release; noncritical findings remain visible for review. Unrelated PR comments have unique skipped-run concurrency groups and cannot cancel approved work.

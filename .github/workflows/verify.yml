@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.event.issue.number || github.ref }}
+  group: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify-redcarpert '))) && format('verify-{0}', github.event.issue.number || github.ref) || format('ignored-verify-{0}', github.run_id) }}
   cancel-in-progress: true
 jobs:
   verify:
@@ -44,7 +44,8 @@ jobs:
           ref: ${{ steps.authorize.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-fund --no-audit
+      - run: npm audit --audit-level=critical
       - run: npm test
       - run: npm run lint
       - run: npm run typecheck
