@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,appendFileSync} from 'node:fs';
 import {authorizeComment,validateManualRequest,OWNER_ID} from './lib/release-request.mjs';
 const kind=process.argv[2],env=process.env;
-if(!['verify','deploy'].includes(kind)||Number(env.GITHUB_ACTOR_ID)!==OWNER_ID)throw Error('Unauthorized release identity');
+if(!['verify','deploy'].includes(kind)||(Number(env.GITHUB_ACTOR_ID)!==OWNER_ID||env.GITHUB_TRIGGERING_ACTOR!=='tita-mbotho-studio'))throw Error('Unauthorized release identity');
 const gh=endpoint=>JSON.parse(execFileSync('gh',['api',endpoint],{encoding:'utf8',timeout:15000}));
 const repo=env.GITHUB_REPOSITORY,main=gh('repos/'+repo+'/git/ref/heads/main').object.sha;
 let request;
