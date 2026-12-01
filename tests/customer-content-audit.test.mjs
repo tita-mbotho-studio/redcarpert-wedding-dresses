@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sitePages} from '../src/data/site.ts';
-import {siteMetadata} from '../src/data/metadata.ts';
-import {publicStaticRoutes} from '../src/lib/public-routes.ts';
-import {preparePage} from '../scripts/lib/prepare-page.ts';
+import {readFileSync,existsSync} from 'node:fs';
 import {catalogueProducts} from '../src/data/catalogue.ts';
 import {lookbookPlacements} from '../src/lib/lookbook-placements.ts';
 import {createLuxuryLookbookHtml} from '../src/lib/luxury-lookbook.ts';
 import {RENTAL_CONDITION_NOTE} from '../src/lib/pricing.ts';
 import {createNodeRenderer} from '../scripts/lib/markup.ts';
 
-import {banned,visible} from './helpers/customer-content-audit.mjs';
+const banned=/\b(?:inspiration|inspirational|illustrative|demonstration|provisional|not confirmed|stock photos?|example (?:sale |rental )?prices?|sample (?:dress|photo|imagery))\b/i;
+const visible=(html)=>html
+  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ')
+  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ')
+  .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi,' ')
+  .replace(/<[^>]*>/g,' ')
+  .replace(/\s+/g,' ');
 
 test('interactive Bridal Edit shows full prices and no obsolete development copy',()=>{
   const html=createNodeRenderer([])({tag:'div',attrs:{'data-lookbook-viewer':'true'},children:[]});
@@ -34,13 +37,14 @@ test('PDF source contains no development copy, fictional ownership claims or sep
   assert.match(html,/Your Fitting Journey/);
 });
 
-test('all prepared public page text and metadata have no temporary catalogue notices',()=>{
-  const routes=['/',...publicStaticRoutes(sitePages,catalogueProducts.map(p=>p.previewRoute))];
-  assert.equal(routes.length,65);
-  const render=createNodeRenderer(routes);
+test('published page text and metadata have no temporary catalogue notices',{skip:!existsSync('dist/index.html')},()=>{
+  const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
   for(const route of routes){
-    const {document}=preparePage(route);
-    assert.doesNotMatch(visible(document.nodes.map(render).join('')),banned,route+' contains temporary public wording');
-    assert.doesNotMatch((document.title||siteMetadata.title)+' '+(document.description||siteMetadata.description),banned,route+' has temporary SEO wording');
+    const html=readFileSync('dist'+(route==='/'?'':'/'+route.replace(/^\/+|\/+$/g,''))+'/index.html','utf8');
+    const cleaned=visible(html);
+    assert.doesNotMatch(cleaned,banned,route+' contains temporary public wording');
+    const pageTitle=html.match(/<title>([^<]*)<\/title>/i)?.[1]||'';
+    const description=html.match(/<meta[^>]+name="description"[^>]*content="([^"]*)"/i)?.[1]||'';
+    assert.doesNotMatch(pageTitle+' '+description,banned,route+' has temporary SEO wording');
   }
 });

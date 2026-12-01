@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import feedback from '../scripts/client-catalogue-audit-95.json' with {type:'json'};
 import {catalogueProducts,catalogueCategories} from '../src/data/catalogue.ts';
 import {photosForDress} from '../src/lib/dress-gallery.ts';
@@ -55,3 +56,12 @@ test('both book generators have all confirmed fields, exact image association an
  }
  assert(!digital.includes(feedback.removed.id));assert(!pdf.includes(feedback.removed.id));
 });
+test('built detail pages and digital book retain the approved data', {skip:!readFileExists()},()=>{
+ const book=readFileSync('dist/digital-lookbook/index.html','utf8');
+ for(const p of catalogueProducts){
+  const html=readFileSync('dist'+p.previewRoute+'/index.html','utf8');
+  assert(html.includes('data-available-sizes="'+p.id+'">'+p.availableSizes+'</p>'));
+  assert(book.includes('data-book-available-sizes="'+p.id+'">Available Sizes: '+p.availableSizes+'</p>'));
+ }
+});
+function readFileExists(){try{readFileSync('dist/digital-lookbook/index.html');return true}catch{return false}}

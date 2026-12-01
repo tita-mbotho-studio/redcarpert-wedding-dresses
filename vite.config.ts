@@ -5,21 +5,6 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 const projectRoot = REPOSITORY_BASE.slice(0, -1);
 const routes: string[] = JSON.parse(readFileSync('.generated/routes.json','utf8'));
-// The dev server preserves the production UI without serving a stale PDF from dist.
-function localPdfGuard(server: ViteDevServer) {
- server.middlewares.use((req,res,next) => {
-  const url = localRequestPath(req.url);
-  if (url && /^\/digital-lookbook\/Redcarpert-The-Bridal-Edit-\d{4}\.pdf$/.test(url)
-      && !existsSync(path.join('.generated','static',url))) {
-   res.statusCode = 503;
-   res.setHeader('Content-Type','text/plain; charset=utf-8');
-   res.setHeader('Cache-Control','no-store');
-   res.end('The downloadable PDF is generated and verified in the full production build.');
-   return;
-  }
-  next();
- });
-}
 function fallback(server: ViteDevServer | PreviewServer) {
  return () => server.middlewares.use((req,res,next) => {
   const url = localRequestPath(req.url);
@@ -32,7 +17,7 @@ function fallback(server: ViteDevServer | PreviewServer) {
  });
 }
 export default defineConfig({
- plugins: [{name:'repository-base',transformIndexHtml:{order:'post',handler:html=>html.replaceAll(REPOSITORY_BASE + REPOSITORY_BASE.slice(1), REPOSITORY_BASE)}}, {name:'static-404',configureServer(server){localPdfGuard(server);return fallback(server);},configurePreviewServer:fallback}],
+ plugins: [{name:'repository-base',transformIndexHtml:{order:'post',handler:html=>html.replaceAll(REPOSITORY_BASE + REPOSITORY_BASE.slice(1), REPOSITORY_BASE)}}, {name:'static-404',configureServer:fallback,configurePreviewServer:fallback}],
  root: '.generated',
  base: REPOSITORY_BASE,
  publicDir: 'static',
