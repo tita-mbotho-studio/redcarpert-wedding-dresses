@@ -4,15 +4,16 @@ import assert from 'node:assert/strict';
 import { catalogueProducts } from '../src/data/catalogue.ts';
 import { lookbookPlacements } from '../src/lib/lookbook-placements.ts';
 const pageCount=lookbookPlacements(catalogueProducts).length+2;
+import {selectedWidths} from './lib/browser-suite.mjs';
 const exhaustive=!process.argv.includes('--representative');
-if(process.argv.slice(2).some(arg=>!['--exhaustive','--representative'].includes(arg)))throw Error('Unknown lookbook test mode');
+const widths=selectedWidths(process.argv.slice(2),[1440,768,390],['--exhaustive','--representative']);
 
 /** Real StPageFlip regression, not the CDN-blocked fallback test.
  * Isolate flipping from the externally hosted Pexels image availability. */
 const browser = await chromium.launch({args:['--no-sandbox']});
 const root = (browserRoot+"/digital-lookbook/");
 try {
-  for (const width of [1440, 768, 390]) {
+  for (const width of widths) {
     const mobile = width === 390;
     const page = await browser.newPage({
       viewport: {width,height:900},

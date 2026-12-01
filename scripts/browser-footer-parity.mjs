@@ -28,7 +28,7 @@ try {
       await page.waitForFunction(()=>document.querySelector('#header #logo-container img')
         && document.querySelector('#footer[data-redcarpert-footer] .wp-image-13926')
         && document.querySelectorAll('#footer[data-redcarpert-footer] .redcarpert-footer-columns > .col').length===3);
-      await page.waitForTimeout(800);
+      await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       const metrics=await page.evaluate(()=>{
         const logo=document.querySelector('#header #logo-container img');
         const footer=document.querySelector('#footer[data-redcarpert-footer]');

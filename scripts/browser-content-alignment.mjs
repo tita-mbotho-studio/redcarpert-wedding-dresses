@@ -4,6 +4,8 @@ import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { assertDetailLayout } from './lib/assert-detail-layout.mjs';
 
+import {selectedWidths} from './lib/browser-suite.mjs';
+const widths=selectedWidths(process.argv.slice(2),[320,390,768,1024,1440]);
 const root=browserRoot;
 const allRoutes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
 const categoryRoutes=allRoutes.filter(route=>route.startsWith('/product-category/'));
@@ -11,7 +13,7 @@ assert.equal(categoryRoutes.length,5,'all five collection pages must be generate
 const listingRoutes=new Set(['/product',...categoryRoutes]);
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{
- for(const width of [320,390,768,1024,1440]){
+ for(const width of widths){
   const page=await browser.newPage({viewport:{width,height:900}});
   const pageErrors=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
