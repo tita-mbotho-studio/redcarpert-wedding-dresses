@@ -637,7 +637,8 @@ test('Implementation 95: generated catalogue, dress pages and actual downloadabl
    assert(txt.includes(normalize(displaySalePriceForDress(p.id))),p.id+' wrong PDF sale on page '+page);
    assert(txt.includes(normalize(displayRentalPriceForDress(p.id))),p.id+' wrong PDF rent on page '+page);
    assert(txt.includes('View dress details'),p.id+' missing printed details link');
-   assert(txt.includes(String(page).padStart(2,'0')+' / 65'),p.id+' wrong folio');
+   const folio=String(page).padStart(2,'0')+'/65';
+   assert(pages[page-1].split('\n').some(line=>line.replace(/\s+/g,'')===folio),p.id+' wrong folio: '+JSON.stringify(pages[page-1].split('\n').filter(line=>line.includes('/'))));
    page++;
   }
  }
