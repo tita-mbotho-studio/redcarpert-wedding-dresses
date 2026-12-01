@@ -12,3 +12,6 @@ Benchmark: run full and fast using the same commit and runner image. Compare wit
 
 ## Phase 91.4 — single production build
 All browser URLs and relevant static assertions now derive from the configured base. The release workflow builds the actual Pages configuration once, validates static root files, materializes byte-identical legacy aliases, records the artifact's SHA-256 file manifest, runs the full browser suite against that same output, verifies the manifest is unchanged and uploads it. Manual dispatch and main-only deployment remain mandatory. No release selection shortcuts until benchmarks demonstrate safety.
+
+## Measured first candidate (legacy-path artifact, two workers)
+GitHub Actions 46633582368: both jobs passed, 235 application tests and 12 static tests each. Full browser wall time 235.56 seconds (82.4% lower than baseline), fast 194.35 seconds (85.5% lower). Full route audit 102.93 seconds, full enhanced lookbook 133.24 seconds. Fast job total 296 seconds; full job duration to be read separately. These are verification runs, not actual deployment measurements. Root-artifact candidate initially failed lint because of the generated PDF-link regular expression; corrected before rerunning.
