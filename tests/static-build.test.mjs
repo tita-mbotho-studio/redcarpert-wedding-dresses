@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {banned,visible} from './helpers/customer-content-audit.mjs';
 import sharp from 'sharp';
 import {catalogueProducts} from '../src/data/catalogue.ts';
 import {lookbookPlacements} from '../src/lib/lookbook-placements.ts';
@@ -653,4 +654,16 @@ test('built detail pages and digital book retain the approved data', {skip:!avai
   assert(html.includes('data-available-sizes="'+p.id+'">'+p.availableSizes+'</p>'));
   assert(book.includes('data-book-available-sizes="'+p.id+'">Available Sizes: '+p.availableSizes+'</p>'));
  }
+});
+
+test('published page text and metadata have no temporary catalogue notices',{skip:!available},()=>{
+  const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
+  for(const route of routes){
+    const html=readFileSync('dist'+(route==='/'?'':'/'+route.replace(/^\/+|\/+$/g,''))+'/index.html','utf8');
+    const cleaned=visible(html);
+    assert.doesNotMatch(cleaned,banned,route+' contains temporary public wording');
+    const pageTitle=html.match(/<title>([^<]*)<\/title>/i)?.[1]||'';
+    const description=html.match(/<meta[^>]+name="description"[^>]*content="([^"]*)"/i)?.[1]||'';
+    assert.doesNotMatch(pageTitle+' '+description,banned,route+' has temporary SEO wording');
+  }
 });
