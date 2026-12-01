@@ -1,6 +1,6 @@
 name: Verify and deploy static Pages site
-# All builds, tests, GitHub Actions and production deployments are
-# initiated manually by the owner. Merging to main never triggers this run.
+# Explicit owner dispatch or an exact owner deployment command on a merged PR.
+# No push or merge event triggers production.
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,12 @@ on:
         default: auto
         type: choice
         options: [auto, full]
+      candidate_run:
+        description: 'Optional fully verified candidate run ID (invalid candidates rebuild)'
+        required: false
+        type: string
+  issue_comment:
+    types: [created]
 permissions:
   contents: read
 concurrency:
@@ -17,16 +23,23 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.actor_id == '218141638' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/deploy-redcarpert '))) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      source: ${{ steps.authorize.outputs.source }}
+      marker_sha: ${{ steps.release_identity.outputs.marker_sha }}
+      source_tree: ${{ steps.release_identity.outputs.source_tree }}
     permissions:
       contents: read
       pages: read
       actions: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Read configured Pages URL
         id: pages
         uses: actions/configure-pages@v5
@@ -34,12 +47,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run lint
-      - run: npm run typecheck
-      # The lookbook PDF requires Chromium during static generation.
-      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Authorize exact release source
+        id: authorize
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: node scripts/authorize-release-request.mjs deploy
       - name: Set the configured Pages build URL
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
@@ -53,17 +66,38 @@ jobs:
           test -n "$SITE_ORIGIN"
           echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
           echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
-      - name: Select release coverage from verified live baseline
+      - name: Attempt qualified artifact promotion
+        id: promotion
+        if: steps.authorize.outputs.candidate_run != ''
+        continue-on-error: true
         env:
-          REQUESTED_MODE: ${{ inputs.mode }}
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ steps.authorize.outputs.candidate_run }}
+        run: node scripts/promote-release.mjs
+      - run: npm ci
+        if: steps.promotion.outcome != 'success'
+      - run: env -u REDCARPERT_SITE_BASE -u REDCARPERT_SITE_ORIGIN npm test
+        if: steps.promotion.outcome != 'success'
+      - run: npm run lint
+        if: steps.promotion.outcome != 'success'
+      - run: npm run typecheck
+        if: steps.promotion.outcome != 'success'
+      - run: npx playwright install --with-deps --only-shell chromium
+        if: steps.promotion.outcome != 'success'
+      - name: Select release coverage from verified live baseline
+        if: steps.promotion.outcome != 'success'
+        env:
+          REQUESTED_MODE: ${{ inputs.mode || 'auto' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           mode=$(node scripts/select-release-mode.mjs)
           echo "REDCARPERT_RELEASE_MODE=$mode" >> "$GITHUB_ENV"
       - name: Set PDF edition cache context
+        if: steps.promotion.outcome != 'success'
         id: pdf-context
         run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
       - name: Restore validated lookbook caches
+        if: steps.promotion.outcome != 'success'
         uses: actions/cache@v4
         with:
           path: |
@@ -73,14 +107,19 @@ jobs:
           restore-keys: |
             lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
       - run: npm run build
+        if: steps.promotion.outcome != 'success'
       - run: node scripts/write-release-info.mjs
+        if: steps.promotion.outcome != 'success'
       - run: npm run test:dist
+        if: steps.promotion.outcome != 'success'
       - name: Verify custom domain and materialize legacy aliases
-        if: env.REDCARPERT_SITE_BASE == '/'
+        if: steps.promotion.outcome != 'success' && env.REDCARPERT_SITE_BASE == '/'
         run: node scripts/verify-custom-domain.mjs
       - name: Record exact release artifact
+        if: steps.promotion.outcome != 'success'
         run: node scripts/release-artifact.mjs record
       - name: Test production pages in Chromium
+        if: steps.promotion.outcome != 'success'
         run: |
           npm run preview -- --port 4173 > /tmp/pages-preview.log 2>&1 &
           pages_preview_pid=$!
@@ -92,13 +131,28 @@ jobs:
             npm run test:browser
           fi
       - name: Confirm tested artifact is unchanged
+        if: steps.promotion.outcome != 'success'
         run: node scripts/release-artifact.mjs check
+      - name: Record approved release identity
+        id: release_identity
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync,appendFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const marker=JSON.parse(readFileSync('dist/release-info.json','utf8'));
+          const tree=execFileSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).trim();
+          assert.equal(marker.sourceTree,tree);
+          assert.match(marker.sourceSha,/^[a-f0-9]{40}$/);
+          appendFileSync(process.env.GITHUB_OUTPUT,'marker_sha='+marker.sourceSha+'\nsource_tree='+tree+'\n');
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: release-verification
           path: |
             .cache/release-manifest.json
+            .cache/release-qualification.json
             .cache/browser-reports/
           include-hidden-files: true
           if-no-files-found: warn
@@ -111,6 +165,7 @@ jobs:
     # Feature branches and pull requests never deploy.
     if: github.ref == 'refs/heads/main'
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -118,6 +173,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - name: Reject stale release before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_SOURCE: ${{ needs.build.outputs.source }}
+        run: |
+          test -n "$APPROVED_SOURCE"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$APPROVED_SOURCE"
       - name: Deploy verified main artifact
         id: deployment
         uses: actions/deploy-pages@v4
@@ -125,12 +187,14 @@ jobs:
       - name: Verify live deployment identity and PDF
         env:
           LIVE_URL: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED_SOURCE: ${{ github.sha }}
+          EXPECTED_SOURCE: ${{ needs.build.outputs.marker_sha }}
+          EXPECTED_TREE: ${{ needs.build.outputs.source_tree }}
         run: |
           python - <<'PY'
           import hashlib, json, os, time, urllib.request, urllib.parse
           base=os.environ['LIVE_URL'].rstrip('/')+'/'
           expected=os.environ['EXPECTED_SOURCE']
+          expected_tree=os.environ['EXPECTED_TREE']
           def fetch(path, timeout=20):
               url=urllib.parse.urljoin(base,path)
               sep='&' if '?' in url else '?'
@@ -140,7 +204,7 @@ jobs:
           for attempt in range(12):
               try:
                   candidate=json.loads(fetch('release-info.json'))
-                  if candidate['sourceSha']==expected:
+                  if candidate['sourceSha']==expected and candidate.get('sourceTree')==expected_tree:
                       marker=candidate
                       break
               except Exception as error:

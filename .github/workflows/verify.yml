@@ -1,37 +1,78 @@
 name: Verify static Redcarpert site (no deployment)
-# Verification is opt-in; editing, pushing and opening PRs should not
-# consume Actions minutes until the owner requests a final check.
+# Explicit manual verification or an exact owner command on a same-repository PR.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Browser coverage (auto is conservative; full is exhaustive)"
+        description: "Full coverage qualifies the production artifact for later promotion"
         required: true
-        default: auto
+        default: full
         type: choice
         options: [auto, fast, full]
+  issue_comment:
+    types: [created]
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.event.issue.number || github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
+    if: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify-redcarpert '))) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - name: Authorize exact verification source
+        id: authorize
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/authorize-release-request.mjs verify
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.authorize.outputs.source }}
+          fetch-depth: 0
+          persist-credentials: false
       - run: npm ci
       - run: npm test
       - run: npm run lint
       - run: npm run typecheck
-      # The lookbook PDF requires Chromium during static generation.
       - run: npx playwright install --with-deps --only-shell chromium
+      - name: Read configured Pages URL
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Set the configured Pages build URL
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          case "$SITE_BASE" in
+            ""|/) base="/" ;;
+            /redcarpert-wedding-dresses|/redcarpert-wedding-dresses/) base="/redcarpert-wedding-dresses/" ;;
+            *) echo "Unexpected Pages base: $SITE_BASE"; exit 1 ;;
+          esac
+          test -n "$SITE_ORIGIN"
+          echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
+          echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
+      - name: Select verification coverage
+        env:
+          REQUESTED_MODE: ${{ inputs.mode || 'full' }}
+        run: |
+          mode="$REQUESTED_MODE"
+          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs origin/main); fi
+          case "$mode" in fast|full) ;; *) exit 1 ;; esac
+          echo "REDCARPERT_RELEASE_MODE=$mode" >> "$GITHUB_ENV"
       - name: Set PDF edition cache context
         id: pdf-context
         run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
@@ -45,26 +86,41 @@ jobs:
           restore-keys: |
             lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
       - run: npm run build
+      - run: node scripts/write-release-info.mjs
       - run: npm run test:dist
+      - name: Verify custom domain and materialize legacy aliases
+        if: env.REDCARPERT_SITE_BASE == '/'
+        run: node scripts/verify-custom-domain.mjs
+      - run: node scripts/release-artifact.mjs record
       - name: Production browser regressions
-        env:
-          REQUESTED_MODE: ${{ inputs.mode }}
         run: |
           npm run preview -- --port 4173 > /tmp/redcarpert-preview.log 2>&1 &
           pid=$!
           trap 'kill "$pid"' EXIT
-          curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://localhost:4173/redcarpert-wedding-dresses/ >/dev/null
-          mode="$REQUESTED_MODE"
-          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs origin/main); fi
-          case "$mode" in
+          curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" >/dev/null
+          case "$REDCARPERT_RELEASE_MODE" in
             fast) npm run test:browser:fast ;;
             full) npm run test:browser ;;
-            *) echo "Invalid browser mode: $mode"; exit 1 ;;
+            *) exit 1 ;;
           esac
+      - run: node scripts/release-artifact.mjs check
+      - name: Qualify fully verified production artifact
+        if: env.REDCARPERT_RELEASE_MODE == 'full'
+        run: node scripts/qualify-release.mjs
+      - uses: actions/upload-artifact@v4
+        if: env.REDCARPERT_RELEASE_MODE == 'full'
+        with:
+          name: release-candidate-${{ github.run_attempt }}
+          path: |
+            dist/
+            .cache/release-manifest.json
+            .cache/release-qualification.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: verification-timings
           path: .cache/browser-reports/
           include-hidden-files: true
-          if-no-files-found: warn
