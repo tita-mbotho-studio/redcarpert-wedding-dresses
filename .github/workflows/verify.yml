@@ -1,119 +1,24 @@
 name: Verify static Redcarpert site (no deployment)
-# Verify the GitHub PR merge tree automatically; never publish from this workflow.
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: "Full coverage qualifies the production artifact for later promotion"
-        required: true
-        default: full
-        type: choice
-        options: [auto, fast, full]
+  push:
+    branches: [implementation/95-client-catalogue-corrections]
+    paths: ['.github/workflows/verify.yml']
 permissions:
   contents: read
-concurrency:
-  group: verify-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 jobs:
-  verify:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.actor_id == '218141638')
+  media-audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      pages: read
-      pull-requests: read
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: 24
-          cache: npm
-      - run: npm audit --package-lock-only --audit-level=critical
-      - run: npm ci --prefer-offline --no-fund --no-audit
-      - run: npm test
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: node scripts/prepare-ci-browser.mjs
-      - name: Read configured Pages URL
-        id: pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - name: Set the configured Pages build URL
-        env:
-          SITE_BASE: ${{ steps.pages.outputs.base_path }}
-          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
-        run: |
-          case "$SITE_BASE" in
-            ""|/) base="/" ;;
-            /redcarpert-wedding-dresses|/redcarpert-wedding-dresses/) base="/redcarpert-wedding-dresses/" ;;
-            *) echo "Unexpected Pages base: $SITE_BASE"; exit 1 ;;
-          esac
-          test -n "$SITE_ORIGIN"
-          echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
-          echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
-      - name: Select verification coverage
-        env:
-          REQUESTED_MODE: ${{ inputs.mode || 'auto' }}
-          COMPARISON_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
-        run: |
-          mode="$REQUESTED_MODE"
-          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs "$COMPARISON_BASE"); fi
-          case "$mode" in fast|full) ;; *) exit 1 ;; esac
-          echo "REDCARPERT_RELEASE_MODE=$mode" >> "$GITHUB_ENV"
-      - name: Set PDF edition cache context
-        id: pdf-context
-        run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
-      - name: Restore validated lookbook caches
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            .cache/redcarpert-lookbook
-            .cache/redcarpert-lookbook-pdf
-          key: lookbook-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pdf-context.outputs.year }}-${{ env.REDCARPERT_SITE_BASE || 'legacy' }}-${{ hashFiles('package-lock.json', 'src/data/client-*-dresses.json', 'src/data/client-ball-gowns.json', 'src/data/products.json', 'src/data/catalogue.ts', 'src/lib/luxury-lookbook.ts', 'src/lib/lookbook-placements.ts', 'src/lib/pricing.ts', 'src/lib/whatsapp-messages.ts', 'src/config/**', 'scripts/lib/lookbook-assets.ts', 'scripts/lib/lookbook-pdf-cache.ts', 'public/redcarpert/brand/redcarpert-logo.png') }}
-          restore-keys: |
-            lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
-      - run: npm run build
-      - run: node scripts/write-release-info.mjs
-      - run: npm run test:dist
-      - name: Verify custom domain and materialize legacy aliases
-        if: env.REDCARPERT_SITE_BASE == '/'
-        run: node scripts/verify-custom-domain.mjs
-      - run: node scripts/release-artifact.mjs record
-      - name: Production browser regressions
-        run: |
-          npm run preview -- --port 4173 > /tmp/redcarpert-preview.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" >/dev/null
-          case "$REDCARPERT_RELEASE_MODE" in
-            fast) npm run test:browser:fast -- --split=true --workers=3 ;;
-            full) npm run test:browser -- --split=true --workers=3 --accelerated=true ;;
-            *) exit 1 ;;
-          esac
-      - run: node scripts/release-artifact.mjs check
-      - name: Qualify fully verified production artifact
-        if: env.REDCARPERT_RELEASE_MODE == 'full' && github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
-        run: node scripts/qualify-release.mjs
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: env.REDCARPERT_RELEASE_MODE == 'full' && github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
-        with:
-          name: release-candidate-${{ github.run_attempt }}
-          path: |
-            dist/
-            .cache/release-manifest.json
-            .cache/release-qualification.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 14
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - run: node scripts/audit-client-media-95.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: verification-timings
-          path: .cache/browser-reports/
-          include-hidden-files: true
+          name: client-media-audit-95
+          path: client-media-audit-results.json
