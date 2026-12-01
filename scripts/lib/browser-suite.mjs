@@ -35,8 +35,9 @@ export const splitWidths=Object.freeze({
  'scripts/browser-check.mjs':[1440,768,390],
  'scripts/browser-content-alignment.mjs':[320,390,768,1024,1440],
 });
-export function taskPlan(mode,split=false){
- return browserPlan(mode).flatMap(entry=>split&&splitWidths[entry.script]
+export function taskPlan(mode,split=false,accelerated=false){
+ if(accelerated&&mode!=='full')throw Error('Accelerated traversal requires full mode');
+ return browserPlan(mode).map(entry=>accelerated&&entry.script.endsWith('/browser-lookbook-enhanced.mjs')?{...entry,args:[...entry.args,'--accelerated']}:entry).flatMap(entry=>split&&splitWidths[entry.script]
   ?splitWidths[entry.script].map(width=>({...entry,args:[...entry.args,'--width='+width]}))
   :[entry]);
 }

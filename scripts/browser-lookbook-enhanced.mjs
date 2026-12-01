@@ -6,7 +6,9 @@ import { lookbookPlacements } from '../src/lib/lookbook-placements.ts';
 const pageCount=lookbookPlacements(catalogueProducts).length+2;
 import {selectedWidths} from './lib/browser-suite.mjs';
 const exhaustive=!process.argv.includes('--representative');
-const widths=selectedWidths(process.argv.slice(2),[1440,768,390],['--exhaustive','--representative']);
+const accelerated=process.argv.includes('--accelerated');
+if(accelerated&&!exhaustive)throw Error('Accelerated traversal requires exhaustive coverage');
+const widths=selectedWidths(process.argv.slice(2),[1440,768,390],['--exhaustive','--representative','--accelerated']);
 
 /** Real StPageFlip regression, not the CDN-blocked fallback test.
  * Isolate flipping from the externally hosted Pexels image availability. */
@@ -40,6 +42,21 @@ try {
     assert.equal(await book.getAttribute('data-engine'),'page-flip','must use real enhanced reader');
     assert.equal(await page.locator('[data-book-page]').count(),pageCount);
     assert.equal(await book.locator('.redcarpert-book-endpaper').count(),pageCount%2,'odd-length book needs one unnumbered physical endpaper');
+    const normalFlipTime=await page.evaluate(()=>window.__ciRealPageFlip.getSettings().flippingTime);
+    assert(Number.isFinite(normalFlipTime)&&normalFlipTime>0,'real configured animation time');
+    let acceleratedNow=false;
+    async function traversalSpeed(fast){
+      if(!accelerated||fast===acceleratedNow)return;
+      const expected=fast?Math.min(normalFlipTime,120):normalFlipTime;
+      const actual=await page.evaluate(time=>{
+        const flip=window.__ciRealPageFlip;
+        if(flip.getFlipController().getState()!=='read')throw Error('Cannot change test traversal speed mid-animation');
+        flip.getSettings().flippingTime=time;
+        return flip.getSettings().flippingTime;
+      },expected);
+      assert.equal(actual,expected,'test-only engine setting');
+      acceleratedNow=fast;
+    }
     const current=async()=>Number(await book.getAttribute('data-current-page'));
     const progresses=async(previous,direction)=>{
       await page.waitForFunction(
@@ -59,6 +76,9 @@ try {
     assert.equal(position,1,'starts on cover');
     let count=0;
     while(position<pageCount && count<(exhaustive?pageCount:2)){
+      // Keep the first two turns, photo interactions and both book boundaries
+      // at production speed; only the middle exhaustive traversal is faster.
+      await traversalSpeed(count>=2&&position<pageCount-5);
       assert.equal(await next.isDisabled(),false,'next disabled before back cover');
       await next.click();
       position=await progresses(position,1);
@@ -124,6 +144,7 @@ try {
       await next.click();
       position=await progresses(position,1);
     }
+    await traversalSpeed(false);
     assert.equal(position,pageCount,exhaustive?'reached back cover across all spreads':'real next reaches back cover');
     assert.equal(await next.isDisabled(),true);
     await previous.click();
@@ -139,10 +160,13 @@ try {
       position=await current();
     }
     while(position>1 && count<pageCount){
+      await traversalSpeed(count>=1&&position>6);
       await previous.click();
       position=await progresses(position,-1);
       count++;
     }
+    await traversalSpeed(false);
+    assert.equal(await page.evaluate(()=>window.__ciRealPageFlip.getSettings().flippingTime),normalFlipTime,'normal animation restored for final swipe');
     assert.equal(position,1,'returned to front cover');
     assert.equal(await previous.isDisabled(),true);
     if (mobile) {

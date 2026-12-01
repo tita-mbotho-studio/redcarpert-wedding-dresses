@@ -36,3 +36,12 @@ test('split tasks preserve every script, viewport and coverage mode with unique 
  assert.throws(()=>selectedWidths(['--width=390','--width=390'],[390]));
  assert.throws(()=>shardPlan(taskPlan('full'),4,3));
 });
+
+test('acceleration is opt-in, full-only and confined to the enhanced lookbook traversal',()=>{
+ const plan=taskPlan('full',true,true);
+ assert.equal(plan.length,25);
+ assert.equal(plan.filter(e=>e.args.includes('--accelerated')).length,3);
+ assert(plan.filter(e=>e.args.includes('--accelerated')).every(e=>e.script.endsWith('/browser-lookbook-enhanced.mjs')));
+ assert.throws(()=>taskPlan('fast',true,true));
+ assert(taskPlan('full',true).every(e=>!e.args.includes('--accelerated')));
+});
