@@ -9,9 +9,9 @@ import {publicStaticRoutes} from '../src/lib/public-routes.ts';
 import {preparePage} from '../scripts/lib/prepare-page.ts';
 const all=nodes=>nodes.flatMap(n=>typeof n==='string'?[]:[n,...all(n.children)]);
 
-test('six independently uploaded Modern Tradition gowns retain distinct pages and galleries',()=>{
+test('seven independently uploaded Modern Tradition gowns retain distinct pages and galleries',()=>{
  assert.deepEqual(modernTraditionPages.map(p=>p.product.id),
-  [1,2,3,4,5,6].map(n=>'modern-tradition-'+String(n).padStart(2,'0')));
+  [1,2,3,4,5,6,7].map(n=>'modern-tradition-'+String(n).padStart(2,'0')));
  const routes=publicStaticRoutes(sitePages,catalogueProducts.map(p=>p.previewRoute));
  assert.equal(routes.length,catalogueProducts.length+11);
  for(const page of modernTraditionPages){
@@ -49,7 +49,7 @@ test('details, related dresses, pricing, and WhatsApp use current Modern Traditi
   assert.equal(videos.length,product.videos?.length??0);
   if(product.id==='modern-tradition-06'){
     assert.equal(videos.length,1);
-    assert(videos[0].attrs.src.endsWith('.mp4?updatedAt=1795474305668'));
+    assert.equal(videos[0].attrs.src,product.videos[0].url);
     assert.equal(videos[0].attrs.poster,product.image);
     assert.equal(videos[0].attrs.controls,'');
     const gallery=content.find(n=>n.attrs['data-detail-gallery']===product.id);

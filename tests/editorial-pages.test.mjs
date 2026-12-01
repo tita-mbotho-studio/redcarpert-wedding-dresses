@@ -297,12 +297,12 @@ test('luxury editorial lookbook contains all catalogue dresses and accurate A4 p
     assert(html.includes('data-pdf-rental-price="'+dress.id+'">'+rental+'</p>'),
       'PDF rental price must match the dress detail page for '+label);
     assert(html.includes('data-pdf-sale-label="'+dress.id+'">'+saleLabel+'</p>'),
-      'PDF must distinguish fixed example sale prices from unconfirmed sale prices for '+label);
+      'PDF must show the confirmed sale price label for '+label);
     assert(html.includes('href="https://tita-mbotho-studio.github.io/redcarpert-wedding-dresses'+dress.previewRoute+'/"'),
       'missing link to '+label+' preview');
   }
   assert.equal(placements.length,53);
-  assert.equal((online.match(/data-book-category="modern_tradition"/g)||[]).length,6);
+  assert.equal((online.match(/data-book-category="modern_tradition"/g)||[]).length,7);
   for (const placement of placements.filter(p=>p.isModernTradition)) {
     assert(online.includes('data-book-entry-id="'+placement.id+'" data-book-category="modern_tradition"'));
     assert(online.includes('<h3>'+placement.displayName+'</h3>'));

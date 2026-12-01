@@ -3,7 +3,7 @@ import clientMermaidDresses from "./client-mermaid-dresses.json" with { type: "j
 import clientBallGowns from "./client-ball-gowns.json" with { type: "json" };
 import clientTwoInOneDresses from "./client-two-in-one-dresses.json" with { type: "json" };
 import clientRuffledDresses from "./client-ruffled-dresses.json" with { type: "json" };
-import { priceForDress, type PriceZar } from "../lib/pricing.ts";
+import { priceForDress, availableSizesForDress, type PriceZar } from "../lib/pricing.ts";
 
 /** Catalogue records retain image provenance internally for asset replacement and licensing. */
 export type DressCategory = "mermaid" | "ball_gown" | "ruffled" | "modern_tradition" | "two_in_one";
@@ -14,6 +14,7 @@ export interface CatalogueProduct {
   /** A dress belongs to exactly one displayed collection. */
   readonly collections: readonly DressCategory[];
   readonly priceZar: PriceZar;
+  readonly availableSizes: string;
   readonly image: string;
   readonly imageAlt: string;
   /** Optional client-supplied dress video; PDF and printed book retain the primary photograph. */
@@ -44,7 +45,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
   ...clientMermaidDresses.map(dress => ({
     id: dress.id, name: dress.name, category: "mermaid" as const,
     collections: collectionsForDress(dress.id,"mermaid"),
-    priceZar: priceForDress(dress.id),
+    priceZar: priceForDress(dress.id), availableSizes: availableSizesForDress(dress.id),
     image: dress.photos[0].url,
     imageAlt: dress.photos[0].alt,
     detailReference: null,
@@ -56,7 +57,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
     name: gown.name,
     category: "ball_gown" as const,
     collections: collectionsForDress(gown.id,"ball_gown"),
-    priceZar: priceForDress(gown.id),
+    priceZar: priceForDress(gown.id), availableSizes: availableSizesForDress(gown.id),
     image: gown.photos[0].url,
     imageAlt: gown.photos[0].alt,
     detailReference: null,
@@ -68,7 +69,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
     name: dress.name,
     category: "ruffled" as const,
     collections: collectionsForDress(dress.id,"ruffled"),
-    priceZar: priceForDress(dress.id),
+    priceZar: priceForDress(dress.id), availableSizes: availableSizesForDress(dress.id),
     image: dress.photos[0].url,
     imageAlt: dress.photos[0].alt,
     detailReference: null,
@@ -78,7 +79,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
   ...clientModernTraditionDresses.map(dress => ({
     id: dress.id, name: dress.name, category: "modern_tradition" as const,
     collections: collectionsForDress(dress.id,"modern_tradition"),
-    priceZar: priceForDress(dress.id),
+    priceZar: priceForDress(dress.id), availableSizes: availableSizesForDress(dress.id),
     image: dress.photos[0].url,
     imageAlt: dress.photos[0].alt,
     videos: "videos" in dress ? dress.videos : [],
@@ -89,7 +90,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
   ...clientTwoInOneDresses.map(dress => ({
     id: dress.id, name: dress.name, category: "two_in_one" as const,
     collections: collectionsForDress(dress.id,"two_in_one"),
-    priceZar: priceForDress(dress.id),
+    priceZar: priceForDress(dress.id), availableSizes: availableSizesForDress(dress.id),
     image: dress.photos[0].url,
     imageAlt: dress.photos[0].alt,
     detailReference: null,
@@ -99,7 +100,7 @@ const sourceCatalogueProducts: readonly CatalogueProduct[] = [
 
 ];
 
-/** 2 Mermaid + 16 Ball Gown + 6 Ruffled + 6 Modern Tradition + 23 2 in 1. */
+/** 2 Mermaid + 16 Ball Gown + 6 Ruffled + 7 Modern Tradition + 22 2 in 1. */
 export const catalogueProducts: readonly CatalogueProduct[] = [
   ...sourceCatalogueProducts.filter(product=>product.category!=="two_in_one"),
   ...sourceCatalogueProducts.filter(product=>product.category==="two_in_one"),

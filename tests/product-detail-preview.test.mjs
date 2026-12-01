@@ -147,7 +147,7 @@ test('all multi-photo client galleries retain every real photo in original dress
 test('Clockwise Dress has six photos followed by a video in the same gallery frame',()=>{
   const dress=catalogueProducts.find(p=>p.id==='modern-tradition-06');
   assert(dress);
-  assert.equal(dress.name,'Clockwise Dress');
+  assert.equal(dress.name,'Clockwise');
   const doc=createProductDetailPreview(sitePages['/product/arabella'],dress);
   const gallery=find(doc.nodes,n=>n.attrs['data-detail-gallery']===dress.id);
   const media=JSON.parse(gallery.attrs['data-gallery-media']);
@@ -177,13 +177,13 @@ test('only client ImageKit galleries and valid matching dress photo filenames ar
   assert(dress && photosForDress(dress).length===1);
   const prefix='https://ik.imagekit.io/kw8awoqvwi/red-carpet-wedding-dresses/wedding-dresses/ball-gown-dresses/';
   const make=photo=>({[dress.id]:[photo]});
-  const good={url:prefix+'ball-gown-unnamed-07-dress-02.webp',alt:'Closeup view of Ball Gown 07'};
+  const good={url:prefix+'ball-gown-marygirl-dress-02.webp',alt:'Closeup view of Ball Gown 07'};
   assert.doesNotThrow(()=>validateDressGalleryMappings(make(good)));
   assert.equal(photosForDress(dress,make(good)).length,2);
   assert.throws(()=>validateDressGalleryMappings({invalid:[good]}),/Unrecognized dress gallery ID/);
   assert.throws(()=>validateDressGalleryMappings(make({...good,url:'javascript:alert(1)'})),/Invalid gallery photo/);
   assert.throws(()=>validateDressGalleryMappings(make({...good,url:'https://images.pexels.com/photos/123/demo.jpeg'})),/Invalid gallery photo/);
-  assert.throws(()=>validateDressGalleryMappings(make({...good,url:prefix+'ball-gown-unnamed-08-dress-02.webp'})),/belongs to a different dress/);
+  assert.throws(()=>validateDressGalleryMappings(make({...good,url:prefix+'ball-gown-karabo-dress-02.webp'})),/belongs to a different dress/);
   assert.throws(()=>validateDressGalleryMappings(make({...good,alt:''})),/Invalid gallery photo/);
   assert.throws(()=>validateDressGalleryMappings({[dress.id]:[good,good]}),/Repeated gallery photograph/);
   assert.throws(()=>photosForDress(dress,make({...good,url:dress.image})),/belongs to a different dress|duplicates the primary photograph/);

@@ -64,7 +64,7 @@ test('PDF image download retries temporary timeout, then keeps actual photograph
   assert.equal(data.length,128);
   assert.deepEqual(delays,[1000]);
   assert.equal(calls.length,2);
-  assert(calls.every(call=>call.url===lookbookPhotoUrl));
+  assert(calls.every(call=>call.url===lookbookPhotoUrl+"?tr=orig-true"));
   assert(calls.every(call=>call.signal));
 });
 

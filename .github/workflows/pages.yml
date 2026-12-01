@@ -118,6 +118,13 @@ jobs:
         if: steps.promotion.outcome != 'success'
       - run: node scripts/write-release-info.mjs
         if: steps.promotion.outcome != 'success'
+      - name: Ensure PDF text acceptance tool is available
+        if: steps.promotion.outcome != 'success'
+        run: |
+          if ! command -v pdftotext >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
       - run: npm run test:dist
         if: steps.promotion.outcome != 'success'
       - name: Verify custom domain and materialize legacy aliases

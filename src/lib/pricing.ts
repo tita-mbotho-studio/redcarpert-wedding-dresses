@@ -11,12 +11,12 @@ export type PriceZar = number;
 export interface PriceRangeZar { readonly minZar: number; readonly maxZar: number; }
 /** A condition-based rental qualification, not a provisional-price disclaimer. */
 export const RENTAL_CONDITION_NOTE = "Rental prices may vary depending on whether the dress is new or pre-owned.";
-/** Legacy price provenance remains internal; never expose a pricing notice in the UI. */
+/** Client-confirmed sale, rental and available-size schedule. */
 const priceEntries = products.dresses;
 const expectedDressCount = clientMermaidDresses.length + clientBallGowns.length +
   clientRuffledDresses.length + clientTwoInOneDresses.length + clientModernTraditionDresses.length;
-if (products.currency !== "ZAR" || products.priceStatus !== "draft" ||
-    products.priceRangeStatus !== "illustrative" || priceEntries.length !== expectedDressCount) {
+if (products.currency !== "ZAR" || products.priceStatus !== "confirmed" ||
+    products.priceRangeStatus !== "confirmed-rental" || products.rentalPriceStatus !== "confirmed" || products.priceApproval !== "client-approved" || priceEntries.length !== expectedDressCount) {
   throw new Error("products.json: expected " + expectedDressCount + " dress price slots in ZAR");
 }
 const priceRangesZar: Record<string, PriceRangeZar> = products.priceRangesZar;
@@ -26,6 +26,7 @@ for (const entry of priceEntries) {
     throw new Error("products.json: duplicate or invalid dress ID");
   }
   ids.add(entry.id);
+  if (!/^(?:[2-4][0-9])-(?:[2-4][0-9])$/.test(entry.availableSizes) || Number(entry.availableSizes.split('-')[0]) > Number(entry.availableSizes.split('-')[1])) throw new Error('Invalid available sizes for '+entry.id);
   if (!Number.isSafeInteger(entry.priceZar) || entry.priceZar <= 0) {
     throw new Error("products.json: every dress must have a positive sale price");
   }
@@ -43,13 +44,15 @@ for (const entry of priceEntries) {
 }
 
 if (Object.keys(priceRangesZar).length !== ids.size) {
-  throw new Error("products.json: every dress requires an indicative price range");
+  throw new Error("products.json: every dress requires a confirmed rental range");
 }
 for (const [id, range] of Object.entries(priceRangesZar)) {
   if (!ids.has(id) || !range || !Number.isSafeInteger(range.minZar) || !Number.isSafeInteger(range.maxZar)
     || range.minZar <= 0 || range.maxZar <= range.minZar) {
     throw new Error("products.json: ranges require known dress IDs and increasing positive rand bounds");
   }
+  const rental=priceEntries.find(entry=>entry.id===id)?.rentalPriceRangeZar;
+  if(range.minZar!==rental?.minZar||range.maxZar!==rental?.maxZar)throw new Error('Rental range aliases differ for '+id);
 }
 
 export function priceForDress(id: string): PriceZar {
@@ -73,7 +76,7 @@ export function displayDressPrice(priceZar: PriceZar | PriceRangeZar): string {
   return "R " + new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 0 }).format(priceZar);
 }
 
-/** Retained only for historic illustrative-range fixtures; not a customer-facing price. */
+/** Compatibility helper; all stored ranges now reflect the confirmed rental prices. */
 export function displayPriceForDress(id: string, fallbackPrice?: PriceZar): string {
   const storedPrice = priceForDress(id);
   return displayDressPrice(priceRangesZar[id] ?? (fallbackPrice === undefined ? storedPrice : fallbackPrice));
@@ -81,7 +84,7 @@ export function displayPriceForDress(id: string, fallbackPrice?: PriceZar): stri
 
 /**
  * Sale and rental values are maintained centrally in products.json. The
- * legacy illustrative priceRangesZar map is not customer-facing.
+ * compatibility range map is validated against the confirmed rental schedule.
  */
 export function salePriceForDress(id: string): PriceZar {
   return priceForDress(id);
@@ -109,3 +112,10 @@ export function displayRentalPriceForDress(id: string): string {
   return displayDressPrice(rental);
 }
 
+
+/** Client-supplied size range, not live stock availability or selectable inventory. */
+export function availableSizesForDress(id: string): string {
+  const record = priceEntries.find(entry => entry.id === id);
+  if (!record) throw new Error("products.json: missing available sizes for " + id);
+  return record.availableSizes.replace("-", " – ");
+}

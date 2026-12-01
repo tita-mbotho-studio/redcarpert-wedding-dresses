@@ -18,7 +18,7 @@ export const LOOKBOOK_PROFILES = {
 } as const;
 export type LookbookProfile = keyof typeof LOOKBOOK_PROFILES;
 export const DEFAULT_LOOKBOOK_PROFILE: LookbookProfile = "detailed";
-const cacheVersion="pdf-jpeg-baseline-srgb-444-v2";
+const cacheVersion="pdf-jpeg-baseline-srgb-444-original-v3";
 export function lookbookPhotoBounds(profile:LookbookProfile) {
   const settings=LOOKBOOK_PROFILES[profile];
   if(!settings)throw new Error("Unknown PDF image profile "+profile);
@@ -82,10 +82,12 @@ export async function downloadLookbookClientImage(
   delay: (milliseconds:number) => Promise<void> = milliseconds => pause(milliseconds).then(()=>{}),
 ): Promise<Buffer> {
   approvedClientPhoto(url);
+  const originalUrl=new URL(url);
+  originalUrl.searchParams.set("tr","orig-true");
   const timeouts=[20000,40000,60000];
   for(let attempt=0;attempt<timeouts.length;attempt++) {
     try {
-      const response=await fetchImage(url,{
+      const response=await fetchImage(originalUrl.toString(),{
         signal:AbortSignal.timeout(timeouts[attempt]),
         headers:{"Accept":"image/webp,image/*"},
       });

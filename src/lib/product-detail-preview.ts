@@ -158,6 +158,10 @@ export function createProductDetailPreview(
           ]),
           node("p", { class: "redcarpert-detail-price-disclaimer" }, [RENTAL_CONDITION_NOTE]),
         ]),
+        node("div", { class: "redcarpert-detail-sizes" }, [
+          node("span", { class: "redcarpert-detail-price-label" }, ["AVAILABLE SIZES"]),
+          node("p", { class: "redcarpert-detail-size-value", "data-available-sizes": product.id }, [product.availableSizes]),
+        ]),
         node("div", { class: "redcarpert-detail-actions redcarpert-icon-cta" }, [
           node("p", { class: "redcarpert-icon-cta-label" }, ["Book a Fitting"]),
           node("button", {

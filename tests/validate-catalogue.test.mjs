@@ -12,7 +12,7 @@ test('53 unique catalogue gowns use five verified client category manifests',()=
  assert.equal(records.length,53);
  assert.deepEqual(Object.fromEntries(['mermaid','ball_gown','ruffled','modern_tradition','two_in_one']
   .map(c=>[c,records.filter(p=>p.category===c).length])),
-  {mermaid:2,ball_gown:16,ruffled:6,modern_tradition:6,two_in_one:23});
+  {mermaid:2,ball_gown:16,ruffled:6,modern_tradition:7,two_in_one:22});
  assert.equal(new Set(records.map(p=>p.image)).size,53);
  assert(records.every(p=>p.image.startsWith('https://ik.imagekit.io/') &&
   p.imageCredit.provenance==='client-supplied'));
@@ -39,7 +39,7 @@ test('catalogue rejects incorrect identities, URLs, prices, categories and membe
 
 test('Clockwise has its client-uploaded MP4 and no Modern Tradition source alias',()=>{
  const modern=copy().filter(p=>p.category==='modern_tradition');
- assert.equal(modern.length,6);
+ assert.equal(modern.length,7);
  assert(modern.every(p=>p.sourceDressId===undefined));
  const clockwise=modern.find(p=>p.id==='modern-tradition-06');
  assert.equal(clockwise.videos.length,1);

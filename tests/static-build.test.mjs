@@ -155,7 +155,7 @@ test('the expanded book contains all client Mermaid, Ball Gown and 2 in 1 dresse
  assert.doesNotMatch(book,/redcarpert-book-cover-photo/);
  assert.equal((book.match(/class="redcarpert-book-photo"/g)||[]).length,lookbookPlacements(catalogueProducts).length);
   const modernSpreads=lookbookPlacements(catalogueProducts).filter(entry=>entry.isModernTradition);
-  assert.equal(modernSpreads.length,6);
+  assert.equal(modernSpreads.length,7);
   for(const entry of modernSpreads){
     assert(book.includes('data-book-entry-id="'+entry.id+'" data-book-category="modern_tradition"'));
     assert(book.includes('<h3>'+entry.displayName+'</h3>'));
@@ -339,7 +339,7 @@ test('release readiness: all public pages have Redcarpert metadata and safe outb
   }
 });
 
-test('release readiness: automatic main deployment and read-only PR verification preserve release gates',()=>{
+test('release readiness: automatic main deployment and manual read-only verification preserve release gates',()=>{
   const yaml=readFileSync('.github/workflows/pages.yml','utf8').replace(/\r\n?/g,'\n');
   assert.match(yaml,/^  workflow_dispatch:$/m,'explicit full reruns remain available');
   assert.match(yaml,/^  push:\n    branches: \[main\]$/m,'only main pushes automatically initiate deployment');
@@ -355,8 +355,8 @@ test('release readiness: automatic main deployment and read-only PR verification
   assert.match(yaml,/actions\/deploy-pages@/);
   const verification=readFileSync('.github/workflows/verify.yml','utf8').replace(/\r\n?/g,'\n');
   assert.match(verification,/^  workflow_dispatch:$/m);
-  assert.match(verification,/^  pull_request:\n    branches: \[main\]\n    types: \[opened, synchronize, reopened\]$/m);
-  assert.doesNotMatch(verification,/^  (?:push|issue_comment|pull_request_target):/m);
+  assert.doesNotMatch(verification,/^  (?:push|pull_request|issue_comment|pull_request_target|schedule):/m,'routine branch and PR changes must not trigger verification');
+  assert.match(verification,/if: github\.event_name == 'workflow_dispatch' && github\.actor_id == '218141638'/,'manual verification is owner-authorized');
   assert.doesNotMatch(verification,/pages: write|id-token: write|actions\/deploy-pages@/);
   assert.match(verification,/node scripts\/qualify-release\.mjs/);
 });
@@ -599,4 +599,49 @@ test('catalogue font is loaded once via a valid head stylesheet, never as a late
  }
  assert.doesNotMatch(readFileSync('src/components/CatalogueListing.css','utf8'),
    /@import\s+url\(/,'do not reintroduce a PostCSS-invalid import halfway through the CSS bundle');
+});
+
+test('Implementation 95: generated catalogue, dress pages and actual downloadable PDF match every client instruction',{skip:!available},async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const feedback=JSON.parse(readFileSync('scripts/client-catalogue-audit-95.json','utf8'));
+ const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
+ const book=readFileSync('dist/digital-lookbook/index.html','utf8');
+ const audit=JSON.parse(readFileSync('.generated/lookbook-image-audit.json','utf8'));
+ assert.equal(audit.photoCount,53);assert.equal(audit.profile,'detailed');assert.equal(audit.settings.dpi,220);
+ assert(!routes.includes('/product/preview/'+feedback.removed.id));
+ const photoAudit=new Map(audit.photos.map(x=>[x.id,x]));
+ for(const row of feedback.dresses){
+  const p=catalogueProducts.find(x=>x.id===row.id);assert(p,row.id);
+  const html=readFileSync('dist'+p.previewRoute+'/index.html','utf8');
+  assert(html.includes('data-available-sizes="'+p.id+'">'+p.availableSizes+'</p>'),p.id+' detail sizes');
+  assert(book.includes('data-book-available-sizes="'+p.id+'">Available Sizes: '+p.availableSizes+'</p>'),p.id+' book sizes');
+  assert.equal(photoAudit.get(p.id)?.sourceUrl,p.image,p.id+' PDF source image');
+ }
+ const path='dist/digital-lookbook/Redcarpert-The-Bridal-Edit-'+new Date().getFullYear()+'.pdf';
+ const result=spawnSync('pdftotext',['-layout',path,'-'],{encoding:'utf8',maxBuffer:4*1024*1024,timeout:30000});
+ if(result.error?.code==='ENOENT'){
+  if(process.env.CI==='true')throw Error('pdftotext required for production PDF acceptance audit');
+  console.log('pdftotext unavailable locally; source HTML and image audit verified');return;
+ }
+ assert.equal(result.status,0,result.stderr);
+ const normalize=text=>text.replace(/[\u00a0\u202f]/g,' ').replace(/\s+/g,' ').trim();
+ const pages=result.stdout.split('\f').filter(p=>p.trim());
+ assert.equal(pages.length,65);
+ let page=5;
+ for(const c of ['mermaid','ball_gown','ruffled','modern_tradition','two_in_one']){
+  page++; // skip category divider
+  for(const p of catalogueProducts.filter(x=>x.category===c)){
+   const txt=normalize(pages[page-1]);
+   assert(txt.includes(normalize(p.name)),p.id+' wrong PDF name on page '+page);
+   assert(txt.includes('Available Sizes: '+p.availableSizes),p.id+' wrong PDF sizes on page '+page);
+   assert(txt.includes(normalize(displaySalePriceForDress(p.id))),p.id+' wrong PDF sale on page '+page);
+   assert(txt.includes(normalize(displayRentalPriceForDress(p.id))),p.id+' wrong PDF rent on page '+page);
+   assert(txt.includes('View dress details'),p.id+' missing printed details link');
+   const folio=String(page).padStart(2,'0')+'/65';
+   assert(pages[page-1].split('\n').some(line=>line.replace(/\s+/g,'')===folio),p.id+' wrong folio: '+JSON.stringify(pages[page-1].split('\n').filter(line=>line.includes('/'))));
+   page++;
+  }
+ }
+ assert.equal(page,63);
+ console.log('PDF acceptance audit: 53/53 dress pages, names, sizes, prices, folios and source image associations verified; 65 pages, 220 DPI profile');
 });

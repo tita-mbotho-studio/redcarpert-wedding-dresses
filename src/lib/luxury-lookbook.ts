@@ -79,7 +79,7 @@ const style = [
   ".fine-rule{height:.25mm;background:#E9DED2;margin:5mm 0 6mm}",
   ".portrait{width:100%;height:164mm;flex:0 0 164mm;background:#FDFBF8;display:flex;justify-content:center;align-items:center;border:0;padding:0}",
   ".portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}",
-  ".dress-bottom{display:flex;flex:1 1 0;min-height:0;flex-direction:column;justify-content:center;align-items:center;gap:2.1mm;text-align:center;padding:3mm 0 6mm}",
+  ".dress-bottom{display:flex;flex:1 1 0;min-height:0;flex-direction:column;justify-content:center;align-items:center;gap:1.3mm;text-align:center;padding:2mm 0 4mm}",
   ".dress-bottom .kind{font:500 8pt/1.3 Montserrat,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#636363}",
   ".dress-bottom h3{font:400 28pt/1.12 Georgia,serif;letter-spacing:-.015em}",
   ".price-pair{display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:7mm;align-items:start;width:100%;max-width:144mm;margin:1mm auto}",
@@ -87,6 +87,7 @@ const style = [
   '.price-pair::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:.25mm;transform:translateX(-50%);background:#E9DED2;pointer-events:none}',
   ".amount{font:600 14pt/1.3 Montserrat,Arial,sans-serif;color:#252525;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}",
   ".amount-label{font:500 7.5pt/1.3 Montserrat,Arial,sans-serif;color:#636363;text-transform:uppercase;letter-spacing:.035em}",
+  ".dress-sizes{font:500 8pt/1.35 Montserrat,Arial,sans-serif;color:#564437;white-space:nowrap}",
   ".price-condition{font:400 7pt/1.4 Montserrat,Arial,sans-serif;color:#636363;text-align:center;max-width:147mm}",
   ".dress-bottom .detail-link{font:500 9pt/1.4 Montserrat,Arial,sans-serif;color:#8D6845;text-decoration:underline;text-underline-offset:3px}",
   ".dress .disclosure{font:400 7.2pt/1.5 Montserrat,Arial,sans-serif;color:#8C8074;text-align:center;margin:0 auto;max-width:150mm}",
@@ -186,6 +187,7 @@ export function createLuxuryLookbookHtml(products: readonly CatalogueProduct[], 
         '<p class="amount" data-pdf-sale-price="'+esc(dress.id)+'">'+salePrice(dress)+'</p></div>'+
         '<div class="price-item"><p class="amount-label">Rental Price Range</p>'+
         '<p class="amount" data-pdf-rental-price="'+esc(dress.id)+'">'+rentalPrice(dress)+'</p></div></div>'+
+        '<p class="dress-sizes" data-pdf-available-sizes="'+esc(dress.id)+'">Available Sizes: '+esc(dress.availableSizes)+'</p>'+
         '<p class="price-condition">'+esc(RENTAL_CONDITION_NOTE)+'</p>'+
         '<a class="detail-link" href="'+esc(detailUrl)+'">View dress details</a></div>'));
     }

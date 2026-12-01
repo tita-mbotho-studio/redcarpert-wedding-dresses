@@ -21,10 +21,10 @@ export const modernTraditionPages: readonly ModernTraditionPage[] = cataloguePro
     };
   });
 
-if (modernTraditionPages.length !== 6 ||
-    new Set(modernTraditionPages.map(page => page.product.id)).size !== 6 ||
-    new Set(modernTraditionPages.map(page => page.route)).size !== 6) {
-  throw new Error("Modern Tradition must have exactly six unique client dresses");
+if (modernTraditionPages.length !== 7 ||
+    new Set(modernTraditionPages.map(page => page.product.id)).size !== 7 ||
+    new Set(modernTraditionPages.map(page => page.route)).size !== 7) {
+  throw new Error("Modern Tradition must have exactly seven unique client dresses");
 }
 
 export function modernTraditionPageForDress(id: string): ModernTraditionPage | undefined {

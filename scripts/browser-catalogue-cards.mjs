@@ -187,9 +187,9 @@ try {
             await page.locator('[data-filter-category="modern_tradition"]').click();
             await page.locator('[data-catalogue-id="modern-tradition-04"] a.woocommerce-LoopProduct-link').click();
             await page.waitForURL('**/product/preview/modern-tradition-04/');
-            assert.equal(await page.locator('h1.redcarpert-detail-name').textContent(),'Moreteadi Dress');
+            assert.equal(await page.locator('h1.redcarpert-detail-name').textContent(),catalogueProducts.find(p=>p.id==='modern-tradition-04').name);
             const fittingUrl=new URL(await page.locator('[data-detail-preview] a.redcarpert-detail-fitting-button').getAttribute('href'));
-            assert.match(fittingUrl.searchParams.get('text'),/\*Dress:\* Moreteadi Dress/);
+            assert(fittingUrl.searchParams.get('text').includes('*Dress:* '+catalogueProducts.find(p=>p.id==='modern-tradition-04').name));
             assert.match(fittingUrl.searchParams.get('text'),/\*Collection:\* Modern Tradition Dresses/);
             await page.goto(origin+'/product/',{waitUntil:'domcontentloaded'});
           }
@@ -197,7 +197,7 @@ try {
         if(width===390 && route.endsWith('/modern_tradition')){
           await page.locator('li[data-catalogue-id="modern-tradition-04"] a.woocommerce-LoopProduct-link').click();
           await page.waitForURL('**/product/preview/modern-tradition-04/');
-          assert.equal(await page.locator('h1.redcarpert-detail-name').textContent(),'Moreteadi Dress');
+          assert.equal(await page.locator('h1.redcarpert-detail-name').textContent(),catalogueProducts.find(p=>p.id==='modern-tradition-04').name);
           assert.equal(await page.locator('[data-related-dress]').count(),4);
           await page.goBack({waitUntil:'domcontentloaded'});
         }

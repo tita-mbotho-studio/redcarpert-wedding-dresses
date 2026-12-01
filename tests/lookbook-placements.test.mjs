@@ -9,7 +9,7 @@ test('both lookbooks include all 53 dresses and all five groups',()=>{
  assert.equal(placements.length,53);
  assert.equal(new Set(placements.map(p=>p.id)).size,53);
  assert.deepEqual(catalogueCategories.map(c=>placements.filter(p=>p.category===c.id).length),
-   [2,16,6,6,23]);
+   [2,16,6,7,22]);
  let offset=0;
  for(const category of catalogueCategories){
   const group=placements.filter(p=>p.category===category.id);
@@ -23,12 +23,12 @@ test('both lookbooks include all 53 dresses and all five groups',()=>{
  }
 });
 
-test('Modern Tradition has six original client photo groups, and book page counts track entries',()=>{
+test('Modern Tradition has seven client-approved client photo groups, and book page counts track entries',()=>{
  const features=lookbookPlacements(catalogueProducts).filter(p=>p.isModernTradition);
  assert.deepEqual(features.map(p=>p.id),modernTraditionPages.map(p=>p.product.id));
- assert.equal(features.length,6);
- assert.equal(new Set(features.map(p=>p.product.image)).size,6);
- assert.equal(features[5].displayName,'Clockwise Dress');
+ assert.equal(features.length,7);
+ assert.equal(new Set(features.map(p=>p.product.image)).size,7);
+ assert.equal(features[5].displayName,'Clockwise');
  assert.equal(features[5].product.videos?.length,1);
  const total=catalogueProducts.length;
  assert.equal(total+2,55);

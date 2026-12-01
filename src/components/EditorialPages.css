@@ -1097,3 +1097,12 @@
 @media (prefers-reduced-motion: reduce) {
   .redcarpert-editorial .redcarpert-editorial-action { transition: none; }
 }
+
+/* Client size ranges share the book's restrained typography. */
+.redcarpert-book-copy p.redcarpert-book-sizes {
+  font: 500 clamp(8px, 1.1vw, 11px)/1.25 Montserrat, sans-serif;
+  color: #65513d;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+.redcarpert-book-copy { gap: 3px; }
