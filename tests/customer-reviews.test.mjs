@@ -55,3 +55,22 @@ test('publication permission is explicitly required and never preselected',()=>{
  assert.deepEqual(helper.children,['Required to submit your review.']);
  assert(!JSON.stringify(list).includes('Optional. You can share private feedback'));
 });
+
+ test('approved customer reviews appear in the real review page, with the actual rating and consent',()=>{
+ const render=createNodeRenderer(['/reviews']);
+ const html=preparePage('/reviews').document.nodes.map(render).join('');
+ const summary=reviewSummary(customerReviews);
+ assert(customerReviews.length>0);
+ assert(customerReviews.every(r=>r.permissionToPublish===true));
+ assert(html.includes(summary.average.toFixed(1)+' out of 5'));
+ assert(html.includes('Based on '+summary.count+' published '+(summary.count===1?'review':'reviews')));
+ for(const review of customerReviews){
+  assert(html.includes('data-review-id="'+review.id+'"'));
+  assert(html.includes('datetime="'+review.date+'"'));
+  assert(html.includes(render(review.customerName)));
+  assert(html.includes(render(review.review)));
+  if(review.dressName)assert(html.includes(render(review.dressName)));
+ }
+ assert(!html.includes('data-review-id="demo-'));
+ assert(!html.includes('data-review-demo'));
+ });
