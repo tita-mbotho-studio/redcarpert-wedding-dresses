@@ -11,7 +11,8 @@ test('full mode preserves exhaustive PageFlip traversal; fast mode is explicit',
  for(const [mode,arg] of [['full','--exhaustive'],['fast','--representative']]){
   const plan=browserPlan(mode);
   assert.deepEqual(plan.find(e=>e.script.endsWith('/browser-lookbook-enhanced.mjs')).args,[arg]);
-  assert(plan.filter(e=>!e.script.endsWith('/browser-lookbook-enhanced.mjs')).every(e=>e.args.length===0));
+  assert.deepEqual(plan.find(e=>e.script.endsWith('/browser-check.mjs')).args,[arg]);
+  assert(plan.filter(e=>!/\/browser-(lookbook-enhanced|check)\.mjs$/.test(e.script)).every(e=>e.args.length===0));
  }
  assert.throws(()=>browserPlan('unknown'));
  for(const n of [0,5,1.5,'bad'])assert.throws(()=>workerCount(n));

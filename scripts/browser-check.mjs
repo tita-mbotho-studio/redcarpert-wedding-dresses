@@ -1,3 +1,4 @@
+import {routeAuditPlan} from './lib/route-audit-plan.mjs';
 import {browserOrigin,browserPrefix} from './lib/browser-url.mjs';
 import {chromium} from 'playwright';
 import {writeFile,mkdir} from 'node:fs/promises';
@@ -11,6 +12,9 @@ const base=browserPrefix;
 const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
 const bookPages=lookbookPlacements(catalogueProducts).length+2;
 const results=[];
+const exhaustive=!process.argv.includes('--representative');
+if(process.argv.slice(2).some(arg=>!['--exhaustive','--representative'].includes(arg)))throw Error('Unknown route audit mode');
+const plan=routeAuditPlan(routes,catalogueProducts,exhaustive);
 const reportDir=process.env.REDCARPERT_BROWSER_REPORT_DIR??'.cache/browser-reports/general';
 await mkdir(reportDir,{recursive:true});
 const browser=await chromium.launch({args:['--no-sandbox']});
@@ -58,7 +62,7 @@ async function inspect(page,route,width,errors,failed){
  return m;
 }
 try{
- for(const width of [1440,768,390]){
+ for(const {width,cases} of plan){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
   await context.route('**/*',route=>{
    const request=route.request(),url=new URL(request.url());
@@ -67,7 +71,7 @@ try{
    return route.abort();
   });
   try{
-   for(const route of routes){
+   for(const {route,reload:shouldReload} of cases){
     const page=await context.newPage(),errors=[],failed=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin+'/'))failed.push(r.status()+' '+r.url());});
@@ -88,20 +92,20 @@ try{
       await page.getByRole('button',{name:'Previous page',exact:true}).click();
       await page.waitForFunction(count=>document.querySelector('[data-book-status]')?.textContent==='Page 1 of '+count,bookPages);
      }
-     // Preserve a reload check for EVERY route/width, but wait on readiness
-     // rather than adding a fixed 2.2-second sleep.
-     const reload=await page.reload({waitUntil:'domcontentloaded',timeout:15000});
-     assert.equal(reload.status(),200,label+' reload');
-     await ready(page);
-     await inspect(page,route,width,errors,failed);
-     results.push({width,route,...metrics});
+     if(shouldReload){
+      const reload=await page.reload({waitUntil:'domcontentloaded',timeout:15000});
+      assert.equal(reload.status(),200,label+' reload');
+      await ready(page);
+      await inspect(page,route,width,errors,failed);
+     }
+     results.push({width,route,reloaded:shouldReload,...metrics});
     }catch(error){
      await page.screenshot({path:reportDir+'/failed-route-'+width+'-'+(route.replaceAll('/','-')||'home')+'.png'}).catch(()=>{});
      throw new Error(label+': '+error.message,{cause:error});
     }finally{await page.close();}
    }
   }finally{await context.close();}
-  console.log('Route audit PASS '+width+'px: '+routes.length+' routes, each loaded and reloaded');
+  console.log('Route audit PASS '+width+'px: '+cases.length+' routes, '+cases.filter(item=>item.reload).length+' reloads');
  }
  const page=await browser.newPage();
  const response=await page.goto(origin+base+'/not-a-page/');

@@ -21,7 +21,7 @@ export const browserScripts=Object.freeze([
 ]);
 export function browserPlan(mode='full') {
  if(!['fast','full'].includes(mode))throw new Error('Unknown browser suite mode: '+mode);
- return browserScripts.map(script=>({script,args:script.endsWith('/browser-lookbook-enhanced.mjs')?[mode==='full'?'--exhaustive':'--representative']:[]}));
+ return browserScripts.map(script=>({script,args:(/\/browser-(lookbook-enhanced|check)\.mjs$/.test(script))?[mode==='full'?'--exhaustive':'--representative']:[]}));
 }
 export function workerCount(value) {
  const workers=Number(value);

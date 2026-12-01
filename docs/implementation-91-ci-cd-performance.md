@@ -15,3 +15,6 @@ All browser URLs and relevant static assertions now derive from the configured b
 
 ## Measured first candidate (legacy-path artifact, two workers)
 GitHub Actions 46633582368: both jobs passed, 235 application tests and 12 static tests each. Full browser wall time 235.56 seconds (82.4% lower than baseline), fast 194.35 seconds (85.5% lower). Full route audit 102.93 seconds, full enhanced lookbook 133.24 seconds. Fast job total 296 seconds; full job duration to be read separately. These are verification runs, not actual deployment measurements. Root-artifact candidate initially failed lint because of the generated PDF-link regular expression; corrected before rerunning.
+
+## Phase 91.5 — development test selection
+Fast audit loads every route at desktop, reloads all public non-detail pages and a detail per collection at each of three widths, and keeps the five-width all-route alignment suite. Full still visits/reloads all 195 cases and exhaustively traverses the real PageFlip engine. Manual verify supports auto/fast/full; auto compares a clean descendant against origin/main and selects fast only for review JSON and documentation, falling back to full for unknown/empty/code/catalogue/shared changes. Production remains full. This is not yet a trusted last-deployment comparison, so the development selector cannot loosen a release gate.
