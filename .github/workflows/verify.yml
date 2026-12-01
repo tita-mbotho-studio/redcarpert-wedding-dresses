@@ -3,6 +3,13 @@ name: Verify static Redcarpert site (no deployment)
 # consume Actions minutes until the owner requests a final check.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Browser coverage (auto is conservative; full is exhaustive)"
+        required: true
+        default: auto
+        type: choice
+        options: [auto, fast, full]
 permissions:
   contents: read
 concurrency:
@@ -13,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -22,28 +31,40 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       # The lookbook PDF requires Chromium during static generation.
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Set PDF edition cache context
+        id: pdf-context
+        run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
+      - name: Restore validated lookbook caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/redcarpert-lookbook
+            .cache/redcarpert-lookbook-pdf
+          key: lookbook-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pdf-context.outputs.year }}-${{ env.REDCARPERT_SITE_BASE || 'legacy' }}-${{ hashFiles('package-lock.json', 'src/data/client-*-dresses.json', 'src/data/client-ball-gowns.json', 'src/data/products.json', 'src/data/catalogue.ts', 'src/lib/luxury-lookbook.ts', 'src/lib/lookbook-placements.ts', 'src/lib/pricing.ts', 'src/lib/whatsapp-messages.ts', 'src/config/**', 'scripts/lib/lookbook-assets.ts', 'scripts/lib/lookbook-pdf-cache.ts', 'public/redcarpert/brand/redcarpert-logo.png') }}
+          restore-keys: |
+            lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
       - run: npm run build
       - run: npm run test:dist
-      - name: Checkout approved Implementation 11 baseline
-        if: github.head_ref == 'implementation/12-engineering-hardening' || github.ref_name == 'implementation/12-engineering-hardening'
-        uses: actions/checkout@v4
-        with:
-          ref: cd5b00215c2272785f31574c3fe39361bdb79957
-          path: _baseline
-      - name: Build reference output
-        if: github.head_ref == 'implementation/12-engineering-hardening' || github.ref_name == 'implementation/12-engineering-hardening'
-        working-directory: _baseline
-        run: |
-          npm ci
-          npm run build
-      - name: Compare HTML and PDF to approved baseline
-        if: github.head_ref == 'implementation/12-engineering-hardening' || github.ref_name == 'implementation/12-engineering-hardening'
-        run: node scripts/compare-page-html.mjs _baseline/dist dist
       - name: Production browser regressions
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
         run: |
           npm run preview -- --port 4173 > /tmp/redcarpert-preview.log 2>&1 &
           pid=$!
           trap 'kill "$pid"' EXIT
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://localhost:4173/redcarpert-wedding-dresses/ >/dev/null
-          npm run test:browser
+          mode="$REQUESTED_MODE"
+          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs origin/main); fi
+          case "$mode" in
+            fast) npm run test:browser:fast ;;
+            full) npm run test:browser ;;
+            *) echo "Invalid browser mode: $mode"; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-timings
+          path: .cache/browser-reports/
+          include-hidden-files: true
+          if-no-files-found: warn

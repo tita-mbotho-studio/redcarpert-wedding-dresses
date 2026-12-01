@@ -1,9 +1,10 @@
+import {browserRoot} from './lib/browser-url.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { assertDetailLayout } from './lib/assert-detail-layout.mjs';
 
-const root='http://localhost:4173/redcarpert-wedding-dresses';
+const root=browserRoot;
 const allRoutes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
 const categoryRoutes=allRoutes.filter(route=>route.startsWith('/product-category/'));
 assert.equal(categoryRoutes.length,5,'all five collection pages must be generated');
