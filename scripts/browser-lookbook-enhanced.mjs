@@ -1,3 +1,4 @@
+import {browserRoot} from './lib/browser-url.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { catalogueProducts } from '../src/data/catalogue.ts';
@@ -9,7 +10,7 @@ if(process.argv.slice(2).some(arg=>!['--exhaustive','--representative'].includes
 /** Real StPageFlip regression, not the CDN-blocked fallback test.
  * Isolate flipping from the externally hosted Pexels image availability. */
 const browser = await chromium.launch({args:['--no-sandbox']});
-const root = 'http://localhost:4173/redcarpert-wedding-dresses/digital-lookbook/';
+const root = (browserRoot+"/digital-lookbook/");
 try {
   for (const width of [1440, 768, 390]) {
     const mobile = width === 390;

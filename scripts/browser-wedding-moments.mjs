@@ -1,3 +1,4 @@
+import {browserRoot} from './lib/browser-url.mjs';
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { weddingMomentEvents, flattenWeddingMomentEvents } from "../src/lib/wedding-moments.ts";
@@ -49,7 +50,7 @@ try {
       });
     });
 
-    await page.goto("http://localhost:4173/redcarpert-wedding-dresses/wedding-moments/",
+    await page.goto((browserRoot+"/wedding-moments/"),
       { waitUntil: "domcontentloaded" });
     await page.locator("[data-wedding-moments-grid] button").first().waitFor();
     assert.equal(await page.title(), "Wedding Moments | Redcarpert Wedding Dresses");

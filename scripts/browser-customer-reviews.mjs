@@ -1,3 +1,4 @@
+import {browserRoot} from './lib/browser-url.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -11,7 +12,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let handoff;
   await page.route('https://wa.me/**',route=>{handoff=route.request().url();return route.fulfill({status:200,contentType:'text/plain',body:'Test handoff only'});});
-  await page.goto('http://localhost:4173/redcarpert-wedding-dresses/reviews/',{waitUntil:'domcontentloaded'});
+  await page.goto((browserRoot+"/reviews/"),{waitUntil:'domcontentloaded'});
   const open=page.locator('[data-review-open]');
   await open.waitFor({state:'visible'});
   assert.equal(await page.title(),'Customer Reviews | Redcarpert Wedding Dresses');

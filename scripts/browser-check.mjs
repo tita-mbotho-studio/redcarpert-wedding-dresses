@@ -1,3 +1,4 @@
+import {browserOrigin,browserPrefix} from './lib/browser-url.mjs';
 import {chromium} from 'playwright';
 import {writeFile,mkdir} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
@@ -5,8 +6,8 @@ import assert from 'node:assert/strict';
 import {catalogueProducts} from '../src/data/catalogue.ts';
 import {lookbookPlacements} from '../src/lib/lookbook-placements.ts';
 
-const origin='http://localhost:4173';
-const base='/redcarpert-wedding-dresses';
+const origin=browserOrigin;
+const base=browserPrefix;
 const routes=JSON.parse(readFileSync('.generated/routes.json','utf8'));
 const bookPages=lookbookPlacements(catalogueProducts).length+2;
 const results=[];

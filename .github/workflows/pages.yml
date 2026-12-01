@@ -30,23 +30,43 @@ jobs:
       - run: npm run typecheck
       # The lookbook PDF requires Chromium during static generation.
       - run: npx playwright install --with-deps chromium
+      - name: Set the configured Pages build URL
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          case "$SITE_BASE" in
+            ""|/) base="/" ;;
+            /redcarpert-wedding-dresses|/redcarpert-wedding-dresses/) base="/redcarpert-wedding-dresses/" ;;
+            *) echo "Unexpected Pages base: $SITE_BASE"; exit 1 ;;
+          esac
+          test -n "$SITE_ORIGIN"
+          echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
+          echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm run test:dist
+      - name: Verify custom domain and materialize legacy aliases
+        if: env.REDCARPERT_SITE_BASE == '/'
+        run: node scripts/verify-custom-domain.mjs
+      - name: Record exact release artifact
+        run: node scripts/release-artifact.mjs record
       - name: Test production pages in Chromium
         run: |
           npm run preview -- --port 4173 > /tmp/pages-preview.log 2>&1 &
           pages_preview_pid=$!
           trap 'kill "$pages_preview_pid"' EXIT
-          curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://localhost:4173/redcarpert-wedding-dresses/ > /dev/null
+          curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" > /dev/null
           npm run test:browser
-      - name: Build and verify custom-domain root artifact
-        if: steps.pages.outputs.base_path == '' || steps.pages.outputs.base_path == '/'
-        env:
-          REDCARPERT_SITE_BASE: /
-          REDCARPERT_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
-        run: |
-          npm run build
-          node scripts/verify-custom-domain.mjs
+      - name: Confirm tested artifact is unchanged
+        run: node scripts/release-artifact.mjs check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-verification
+          path: |
+            .cache/release-manifest.json
+            .cache/browser-reports/
+          if-no-files-found: warn
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

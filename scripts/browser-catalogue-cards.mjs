@@ -1,10 +1,11 @@
+import {browserRoot} from './lib/browser-url.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { catalogueProducts, catalogueCategories, dressAppearsInCollection } from '../src/data/catalogue.ts';
 import { modernTraditionPageForDress } from '../src/lib/modern-tradition.ts';
 
 /** Production-browser coverage for editorial listing cards on all six routes. */
-const origin = 'http://localhost:4173/redcarpert-wedding-dresses';
+const origin = browserRoot;
 const routes = ['/product', ...catalogueCategories.map(c => c.route.replace(/\/$/, ''))];
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 try {

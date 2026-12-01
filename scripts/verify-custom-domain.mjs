@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, stat, cp, mkdir, readdir } from 'node:fs/promises';
+import { readFile, stat, cp, mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
@@ -21,6 +21,16 @@ for(const route of routes){
   if(info.isDirectory())await stat(path.join(target,'index.html'));
  }
 }
+// Materialize legacy aliases before testing the final artifact. The paths in
+// alias HTML deliberately remain canonical custom-domain root paths.
+await rm(legacy,{recursive:true,force:true});
+const entries=await readdir(root);
+await mkdir(legacy,{recursive:true});
+for(const entry of entries)await cp(path.join(root,entry),path.join(legacy,entry),{recursive:true});
+for(const route of routes){
+ const relative=path.join(route,'index.html');
+ assert((await readFile(path.join(root,relative))).equals(await readFile(path.join(legacy,relative))),route+' legacy alias must match canonical HTML');
+}
 const server=createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -40,7 +50,7 @@ try{
   const page=await browser.newPage({viewport:{width,height:900}});
   const failures=[];
   page.on('response',r=>{if(r.url().startsWith(local)&&r.status()>=400)failures.push(r.url());});
-  for(const route of ['/','/contact-us/','/about-us/','/product/','/digital-lookbook/','/wedding-moments/','/product/preview/ball-gown-01/']){
+  for(const route of ['/','/contact-us/','/about-us/','/product/','/digital-lookbook/','/wedding-moments/','/reviews/','/product/preview/ball-gown-01/']){
    const response=await page.goto(local+route,{waitUntil:'domcontentloaded'});
    assert.equal(response.status(),200,route);
    if(route==='/contact-us/'){
@@ -60,12 +70,15 @@ try{
     assert((await pdf.body()).subarray(0,5).equals(Buffer.from('%PDF-')));
    }
   }
+  for(const route of ['/','/reviews/','/product/','/digital-lookbook/']){
+   const canonical=await page.request.get(local+route);
+   const previous=await page.request.get(local+'/redcarpert-wedding-dresses'+route);
+   assert.equal(canonical.status(),200,route);
+   assert.equal(previous.status(),200,route+' legacy alias');
+   assert((await canonical.body()).equals(await previous.body()),route+' legacy HTML bytes differ');
+  }
   assert.deepEqual(failures,[]);
   await page.close();
  }
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
-// Keep previously shared prefixed URLs valid on the new custom domain.
-const entries=await readdir(root);
-await mkdir(legacy,{recursive:true});
-for(const entry of entries)await cp(path.join(root,entry),path.join(legacy,entry),{recursive:true});
 console.log('Custom-domain root routes, local assets, telephone, WhatsApp and PDF checked; legacy path alias generated.');

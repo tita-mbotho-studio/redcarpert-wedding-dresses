@@ -9,3 +9,6 @@ Changes:
 - No Playwright dependency changes or paid runners. Current runner is an incremental bridge to Playwright Test if benchmark evidence justifies migration.
 
 Benchmark: run full and fast using the same commit and runner image. Compare with historical baseline; do not claim release speed from a benchmark alone. Record coverage, wall time and individual timings. Keep both modes available and do not loosen the release gate before evidence. Follow-on: consolidate remaining waits/duplicate assertions, root-artifact-only validation, conservative change-aware selection, PDF cache and authorized permanent workflow dispatch. Existing manual deployment safeguards preserved.
+
+## Phase 91.4 — single production build
+All browser URLs and relevant static assertions now derive from the configured base. The release workflow builds the actual Pages configuration once, validates static root files, materializes byte-identical legacy aliases, records the artifact's SHA-256 file manifest, runs the full browser suite against that same output, verifies the manifest is unchanged and uploads it. Manual dispatch and main-only deployment remain mandatory. No release selection shortcuts until benchmarks demonstrate safety.
