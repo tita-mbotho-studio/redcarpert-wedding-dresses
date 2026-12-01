@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     if: ${{ github.actor_id == '218141638' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/deploy-redcarpert '))) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       source: ${{ steps.authorize.outputs.source }}
@@ -84,7 +84,7 @@ jobs:
         if: steps.promotion.outcome != 'success'
       - run: npm run typecheck
         if: steps.promotion.outcome != 'success'
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node scripts/prepare-ci-browser.mjs
         if: steps.promotion.outcome != 'success'
       - name: Select release coverage from verified live baseline
         if: steps.promotion.outcome != 'success'
