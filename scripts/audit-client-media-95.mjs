@@ -10,7 +10,8 @@ async function worker(){
   const item=assets[cursor++];let failure;
   for(let attempt=1;attempt<=3;attempt++){
    try{
-    const response=await fetch(item.url,{signal:AbortSignal.timeout(45000),redirect:'error',headers:{'Accept':'*/*'}});
+    const original=new URL(item.url); original.searchParams.set('tr','orig-true');
+    const response=await fetch(original,{signal:AbortSignal.timeout(45000),redirect:'error',headers:{'Accept':'*/*'}});
     assert.equal(response.status,200);
     const mime=response.headers.get('content-type')?.split(';')[0];
     assert.equal(mime,item.type==='video'?'video/mp4':'image/webp');
@@ -27,7 +28,7 @@ async function worker(){
   if(failure){console.error('FAIL '+item.filename+' '+failure);results.push({filename:item.filename,status:'fail',error:failure});}
  }
 }
-await Promise.all(Array.from({length:6},worker));
+await Promise.all(Array.from({length:12},worker));
 writeFileSync('client-media-audit-results.json',JSON.stringify(results,null,2)+'\n');
 console.log('Media audit: '+results.filter(x=>x.status==='pass').length+'/'+assets.length+' exact source SHA-256 matches');
 assert.equal(results.filter(x=>x.status==='fail').length,0,'Media discrepancies must be resolved before implementation');
