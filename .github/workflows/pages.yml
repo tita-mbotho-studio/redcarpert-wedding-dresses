@@ -3,6 +3,13 @@ name: Verify and deploy static Pages site
 # initiated manually by the owner. Merging to main never triggers this run.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Release coverage (auto selects fast only for trusted safe changes)"
+        required: true
+        default: auto
+        type: choice
+        options: [auto, full]
 permissions:
   contents: read
 concurrency:
@@ -15,8 +22,11 @@ jobs:
     permissions:
       contents: read
       pages: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Read configured Pages URL
         id: pages
         uses: actions/configure-pages@v5
@@ -43,6 +53,13 @@ jobs:
           test -n "$SITE_ORIGIN"
           echo "REDCARPERT_SITE_BASE=$base" >> "$GITHUB_ENV"
           echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
+      - name: Select release coverage from verified live baseline
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(node scripts/select-release-mode.mjs)
+          echo "REDCARPERT_RELEASE_MODE=$mode" >> "$GITHUB_ENV"
       - name: Set PDF edition cache context
         id: pdf-context
         run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
@@ -56,6 +73,7 @@ jobs:
           restore-keys: |
             lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
       - run: npm run build
+      - run: node scripts/write-release-info.mjs
       - run: npm run test:dist
       - name: Verify custom domain and materialize legacy aliases
         if: env.REDCARPERT_SITE_BASE == '/'
@@ -68,7 +86,11 @@ jobs:
           pages_preview_pid=$!
           trap 'kill "$pages_preview_pid"' EXIT
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" > /dev/null
-          npm run test:browser
+          if [ "$REDCARPERT_RELEASE_MODE" = fast ]; then
+            npm run test:browser:fast
+          else
+            npm run test:browser
+          fi
       - name: Confirm tested artifact is unchanged
         run: node scripts/release-artifact.mjs check
       - uses: actions/upload-artifact@v4
@@ -98,3 +120,41 @@ jobs:
       - name: Deploy verified main artifact
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify live deployment identity and PDF
+        env:
+          LIVE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_SOURCE: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, time, urllib.request, urllib.parse
+          base=os.environ['LIVE_URL'].rstrip('/')+'/'
+          expected=os.environ['EXPECTED_SOURCE']
+          def fetch(path, timeout=20):
+              url=urllib.parse.urljoin(base,path)
+              sep='&' if '?' in url else '?'
+              with urllib.request.urlopen(url+sep+'release='+expected,timeout=timeout) as response:
+                  return response.read()
+          marker=None
+          for attempt in range(12):
+              try:
+                  candidate=json.loads(fetch('release-info.json'))
+                  if candidate['sourceSha']==expected:
+                      marker=candidate
+                      break
+              except Exception as error:
+                  print('Live marker not ready:',type(error).__name__)
+              time.sleep(5)
+          assert marker is not None, 'Live release identity differs from approved commit'
+          assert marker['mode'] in ('full','fast')
+          for route in ('','product/','reviews/','digital-lookbook/'):
+              html=fetch(route)
+              assert b'<!doctype html>' in html.lower(), route
+              if route=='reviews/':
+                  assert b'Required to submit your review.' in html
+                  assert b'data-review-id="demo-' not in html
+          pdf=fetch(marker['pdf']['path'],90)
+          assert pdf.startswith(b'%PDF-') and len(pdf)==marker['pdf']['bytes']
+          assert hashlib.sha256(pdf).hexdigest()==marker['pdf']['sha256']
+          print('Live release',expected,'verified; PDF bytes:',len(pdf))
+          PY
