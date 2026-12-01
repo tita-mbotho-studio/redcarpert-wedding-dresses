@@ -68,8 +68,8 @@ test('Modern Tradition filter preserves client dress names while switching detai
     const click=id=>onClick({target:buttons.find(b=>b.dataset.filterCategory===id)});
     click('modern_tradition');
     const shown=records.filter(r=>!r.card.hidden);
-    assert.equal(shown.length,6);
-    assert.equal(visibleStatus.textContent,'Showing 6 of 53 wedding dresses');
+    assert.equal(shown.length,7);
+    assert.equal(visibleStatus.textContent,'Showing 7 of 53 wedding dresses');
     for(const r of shown){
       assert.equal(r.header.textContent,'Modern Tradition');
       assert.equal(r.label.textContent,r.p.name);
@@ -101,7 +101,7 @@ test('Modern Tradition filter preserves client dress names while switching detai
     }
     globalThis.location.search='?category=modern_tradition';
     onPopState();
-    assert.equal(records.filter(r=>!r.card.hidden).length,6);
+    assert.equal(records.filter(r=>!r.card.hidden).length,7);
     assert.equal(records.find(r=>r.p.id==='modern-tradition-04').link.getAttribute('href'),
       '/redcarpert-wedding-dresses/product/preview/modern-tradition-04/');
   }finally{

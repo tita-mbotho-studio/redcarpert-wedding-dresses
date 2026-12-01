@@ -11,12 +11,12 @@ import {lookbookPlacements} from '../src/lib/lookbook-placements.ts';
 import {validateCatalogue} from '../src/lib/validate-catalogue.ts';
 const all=nodes=>nodes.flatMap(n=>typeof n==='string'?[]:[n,...all(n.children)]);
 
-test('Modern Tradition uses six distinct media groups rather than inherited Ball Gown links',()=>{
+test('Modern Tradition uses seven distinct media groups rather than inherited Ball Gown links',()=>{
  assert.equal(catalogueProducts.length,53);
- assert.equal(modern.length,6);
+ assert.equal(modern.length,7);
  const products=catalogueProducts.filter(p=>p.category==='modern_tradition');
  assert.deepEqual(products.map(p=>p.id),modern.map(p=>p.id));
- assert.equal(new Set(products.map(p=>p.image)).size,6);
+ assert.equal(new Set(products.map(p=>p.image)).size,7);
  for(const product of products){
   const entry=modern.find(e=>e.id===product.id);
   assert(entry);
@@ -30,12 +30,12 @@ test('Modern Tradition uses six distinct media groups rather than inherited Ball
  assert.doesNotThrow(()=>validateCatalogue(catalogueProducts));
 });
 
-test('Modern Tradition category links to all six new detail pages without numeric placeholder names',()=>{
+test('Modern Tradition category links to all seven detail pages without numeric placeholder names',()=>{
  const route='/product-category/modern_tradition';
  const source={...sitePages['/product-category/mermaid'],route};
  const output=adaptCatalogue(source,catalogueProducts);
  const cards=all(output.nodes).filter(n=>n.attrs['data-catalogue-id']!==undefined);
- assert.equal(cards.length,6);
+ assert.equal(cards.length,7);
  for(const [i,card] of cards.entries()){
   const dress=modernTraditionPages[i];
   const title=all([card]).find(n=>n.tag==='h2');

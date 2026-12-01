@@ -16,7 +16,7 @@ test('all six Ruffled gowns use named client ImageKit uploads, not removed trans
   const product=current.find(p=>p.id===dress.id);
   assert(product);
   assert.equal(product.name,dress.name);
-  assert.match(dress.name,/^[A-Za-z0-9 ]+ Dress$/);
+  assert.match(dress.name,/^[A-Za-z0-9 ]+$/);
    assert(!dress.name.startsWith('Ruffled '),'collection name must not prefix the client dress name');
   assert.deepEqual(photosForDress(product),dress.photos);
   assert(Number.isSafeInteger(salePriceForDress(dress.id)));
@@ -28,8 +28,8 @@ test('all six Ruffled gowns use named client ImageKit uploads, not removed trans
 test('the nine obsolete Ruffled-origin 2 in 1 dresses no longer appear in either lookbook',()=>{
  const moved=[1,6,8,9,10,11,12,16,17]
   .map(n=>'ruffled-dress-'+String(n).padStart(2,'0'));
- assert.equal(twoInOne.length,23);
- assert.equal(twoInOne.reduce((n,p)=>n+p.photos.length,0),109);
+ assert.equal(twoInOne.length,22);
+ assert.equal(twoInOne.reduce((n,p)=>n+p.photos.length,0),106);
  for(const id of moved){
   assert(!twoInOne.some(p=>p.id===id));
   assert(!catalogueProducts.some(p=>p.id===id));
@@ -37,7 +37,7 @@ test('the nine obsolete Ruffled-origin 2 in 1 dresses no longer appear in either
  const placements=lookbookPlacements(catalogueProducts);
  assert.equal(placements.length,53);
  assert.equal(placements.filter(p=>p.category==='ruffled').length,6);
- assert.equal(placements.filter(p=>p.category==='two_in_one').length,23);
+ assert.equal(placements.filter(p=>p.category==='two_in_one').length,22);
  assert.equal(placements.length+2,55);
  assert.equal(placements.length+catalogueCategories.length+7,65);
 });

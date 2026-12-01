@@ -12,15 +12,15 @@ const named=catalogueProducts.filter(p=>p.name!==PENDING_DRESS_NAME);
 const counts=items=>Object.fromEntries(catalogueCategories.map(c=>
   [c.id,items.filter(p=>p.category===c.id).length]));
 
-test('all 53 dresses preserve client names or placeholders',()=>{
+test('all 53 dresses use client-confirmed names',()=>{
   assert.equal(catalogueProducts.length,53);
-  assert.equal(pending.length,12);
-  assert.equal(named.length,41);
+  assert.equal(pending.length,0);
+  assert.equal(named.length,53);
   assert.deepEqual(counts(pending),{
-    mermaid:0,ball_gown:10,ruffled:0,modern_tradition:2,two_in_one:0,
+    mermaid:0,ball_gown:0,ruffled:0,modern_tradition:0,two_in_one:0,
   });
   assert.deepEqual(counts(named),{
-    mermaid:2,ball_gown:6,ruffled:6,modern_tradition:4,two_in_one:23,
+    mermaid:2,ball_gown:16,ruffled:6,modern_tradition:7,two_in_one:22,
   });
   assert.equal(new Set(catalogueProducts.map(p=>p.id)).size,53);
   for(const product of catalogueProducts){
@@ -28,7 +28,7 @@ test('all 53 dresses preserve client names or placeholders',()=>{
     assert(!Object.hasOwn(product,'dressReference'));
     assert(product.name.trim().length>0);
     if(product.name!==PENDING_DRESS_NAME){
-      assert.match(product.name,/^[A-Za-z0-9 ]+ Dress$/);
+      assert.match(product.name,/^[A-Za-z0-9 ]+$/);
       assert.doesNotMatch(product.name,/^(?:Mermaid|Ball Gown|Ruffled|Modern Tradition|2 in 1) /,
         'the customer-facing name must not include a collection prefix');
     }
@@ -50,8 +50,8 @@ test('Digital Lookbook and PDF display the same names without dress reference la
     year:2026,logo:Buffer.from([0x89,0x50,0x4e,0x47]),
   });
   assert.equal((pdf.match(/<section class="page /g)||[]).length,65);
-  assert.equal((html.match(/<h3>Name to be confirmed<\/h3>/g)||[]).length,12);
-  assert.equal((pdf.match(/<h3>Name to be confirmed<\/h3>/g)||[]).length,12);
+  assert.equal((html.match(/<h3>Name to be confirmed<\/h3>/g)||[]).length,0);
+  assert.equal((pdf.match(/<h3>Name to be confirmed<\/h3>/g)||[]).length,0);
   assert(!/dress reference|data-book-dress-reference|redcarpert-book-dress-reference/i.test(html));
   assert(!/dress reference|class="dress-ref"/i.test(pdf));
   for(const placement of placements){

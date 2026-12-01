@@ -36,8 +36,8 @@ test('the latest ImageKit CSVs provide complete sequenced galleries for all five
   {records:mermaid,category:'mermaid',folder:'mermaid-dresses',count:2,photos:6},
   {records:ballGowns,category:'ball_gown',folder:'ball-gown-dresses',count:16,photos:46},
   {records:ruffled,category:'ruffled',folder:'ruffled-dresses',count:6,photos:35},
-  {records:modern,category:'modern_tradition',folder:'modern-tradition-dresses',count:6,photos:29},
-  {records:twoInOne,category:'two_in_one',folder:'2-in-1-dresses',count:23,photos:109}
+  {records:modern,category:'modern_tradition',folder:'modern-tradition-dresses',count:7,photos:32},
+  {records:twoInOne,category:'two_in_one',folder:'2-in-1-dresses',count:22,photos:106}
  ];
  const urls=new Set();
  for(const group of groups){
@@ -73,7 +73,7 @@ test('the catalogue, pricing and both lookbooks share 53 unique dress identities
  assert.equal(catalogueProducts.length,53);
  assert.deepEqual(Object.fromEntries(['mermaid','ball_gown','ruffled','modern_tradition','two_in_one']
    .map(category=>[category,catalogueProducts.filter(p=>p.category===category).length])),
-   {mermaid:2,ball_gown:16,ruffled:6,modern_tradition:6,two_in_one:23});
+   {mermaid:2,ball_gown:16,ruffled:6,modern_tradition:7,two_in_one:22});
  assert.equal(prices.dresses.length,53);
  assert.equal(Object.keys(prices.priceRangesZar).length,53);
  assert.equal(new Set(catalogueProducts.map(p=>p.id)).size,53);

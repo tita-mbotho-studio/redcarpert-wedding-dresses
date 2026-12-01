@@ -18,7 +18,7 @@ export const LOOKBOOK_PROFILES = {
 } as const;
 export type LookbookProfile = keyof typeof LOOKBOOK_PROFILES;
 export const DEFAULT_LOOKBOOK_PROFILE: LookbookProfile = "detailed";
-const cacheVersion="pdf-jpeg-baseline-srgb-444-v2";
+const cacheVersion="pdf-jpeg-baseline-srgb-444-original-v3";
 export function lookbookPhotoBounds(profile:LookbookProfile) {
   const settings=LOOKBOOK_PROFILES[profile];
   if(!settings)throw new Error("Unknown PDF image profile "+profile);
@@ -243,7 +243,9 @@ export async function prepareLookbookProfiles(products:readonly CatalogueProduct
       const i=next++;
       const product=products[i];
       let original:Promise<Buffer>|undefined;
-      const load=()=>original??=downloadLookbookClientImage(product.image,product.id);
+      const originalUrl=new URL(product.image);
+      originalUrl.searchParams.set("tr","orig-true");
+      const load=()=>original??=downloadLookbookClientImage(originalUrl.toString(),product.id);
       for(const profile of profiles){
         const result=await cachedOptimizedPhoto(product,profile,load);
         const target=results.get(profile)!;

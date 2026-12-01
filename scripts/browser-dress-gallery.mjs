@@ -466,7 +466,7 @@ try {
    const clientCard=actual.locator('[data-catalogue-id="ball-gown-03"]');
    assert.equal(await clientCard.locator('.obsolete-catalogue-note').count(),0);
    assert.equal(await clientCard.locator('.redcarpert-catalogue-collection').textContent(),'Ball Gown');
-   assert.equal(await clientCard.locator('.redcarpert-catalogue-number').textContent(),'Name to be confirmed',
+   assert.equal(await clientCard.locator('.redcarpert-catalogue-number').textContent(),'Molatudi',
      'unnamed gowns must never expose retired numeric dress-reference labels');
  }
  await actual.close();

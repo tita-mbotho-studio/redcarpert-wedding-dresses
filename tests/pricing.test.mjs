@@ -13,14 +13,14 @@ import {lookbookPlacements} from '../src/lib/lookbook-placements.ts';
 
 test('all 53 dresses have editable positive fixed sale and ascending rental prices',()=>{
   assert.equal(products.currency,'ZAR');
-  assert.equal(products.priceStatus,'draft');
-  assert.equal(products.rentalPriceStatus,'draft');
-  assert.equal(products.priceApproval,'pending-client-review');
+  assert.equal(products.priceStatus,'confirmed');
+  assert.equal(products.rentalPriceStatus,'confirmed');
+  assert.equal(products.priceApproval,'client-approved');
   assert.equal(products.dresses.length,53);
   assert.equal(new Set(products.dresses.map(d=>d.id)).size,53);
   assert.deepEqual(products.dresses.map(d=>d.id).sort(),catalogueProducts.map(p=>p.id).sort());
   assert.equal(products.dresses.filter(d=>d.id.startsWith('ball-gown-')).length,16);
-  assert.equal(Object.keys(products.priceRangesZar).length,53,'keep legacy data separate');
+  assert.equal(Object.keys(products.priceRangesZar).length,53,'all confirmed rental aliases accounted for');
   for(const d of products.dresses){
     assert(Number.isSafeInteger(d.priceZar)&&d.priceZar>0,d.id+' needs a fixed sale price');
     const r=d.rentalPriceRangeZar;
@@ -34,8 +34,7 @@ test('all 53 dresses have editable positive fixed sale and ascending rental pric
     assert.equal(salePriceLabelForDress(d.id),'Sale Price');
     assert.match(displaySalePriceForDress(d.id),/^R /);
     assert.match(displayRentalPriceForDress(d.id),/^R .* – R /);
-    assert.notEqual(displayPriceForDress(d.id),displayRentalPriceForDress(d.id),
-      'legacy illustrative range must not be copied as a rental amount');
+    assert.equal(displayPriceForDress(d.id),displayRentalPriceForDress(d.id),'no provisional range remains');
   }
   for(const fn of [priceForDress,salePriceForDress,rentalPriceRangeForDress]){
     assert.throws(()=>fn('missing-gown'),/missing price|missing rental/);

@@ -155,7 +155,7 @@ test('the expanded book contains all client Mermaid, Ball Gown and 2 in 1 dresse
  assert.doesNotMatch(book,/redcarpert-book-cover-photo/);
  assert.equal((book.match(/class="redcarpert-book-photo"/g)||[]).length,lookbookPlacements(catalogueProducts).length);
   const modernSpreads=lookbookPlacements(catalogueProducts).filter(entry=>entry.isModernTradition);
-  assert.equal(modernSpreads.length,6);
+  assert.equal(modernSpreads.length,7);
   for(const entry of modernSpreads){
     assert(book.includes('data-book-entry-id="'+entry.id+'" data-book-category="modern_tradition"'));
     assert(book.includes('<h3>'+entry.displayName+'</h3>'));

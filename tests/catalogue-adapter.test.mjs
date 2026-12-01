@@ -17,8 +17,8 @@ test('all 53 catalogue dresses use only verified client ImageKit photographs',()
  assert(catalogueProducts.every(p=>!Object.hasOwn(p,'status')&&!p.id.startsWith('sample-')));
  for(const p of catalogueProducts){
   assert.equal(p.detailReference,null);
-  assert(!('price' in p) && !('sizes' in p));
-  assert.match(p.name,/^Name to be confirmed$|.+ Dress$/);
+  assert(!('price' in p) && !('sizes' in p)); assert.match(p.availableSizes,/^\d+ – \d+$/);
+  assert.match(p.name,/^[A-Za-z0-9 ]+$/);
   assert(p.image.startsWith('https://ik.imagekit.io/kw8awoqvwi/'));
 
   assert(Number.isSafeInteger(p.priceZar) && p.priceZar>0);
