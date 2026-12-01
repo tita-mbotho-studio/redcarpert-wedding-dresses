@@ -4,7 +4,7 @@ import {readFile,mkdir,mkdtemp,rm,rename} from 'node:fs/promises';
 import {join} from 'node:path';
 import {snapshotArtifact} from './lib/artifact-integrity.mjs';
 import {qualificationContext} from './lib/qualification-context.mjs';
-import {assertTrustedRun,assertQualification} from './lib/promotion-policy.mjs';
+import {assertTrustedRun,assertQualification,assertCandidateSource} from './lib/promotion-policy.mjs';
 import {RELEASE_POLICY_VERSION} from './lib/release-policy.mjs';
 const env=process.env,repo=env.GITHUB_REPOSITORY,id=env.CANDIDATE_RUN;
 assert.match(id??'',/^[1-9]\d{0,19}$/);
@@ -28,7 +28,7 @@ try{
  assertQualification(metadata,expected,manifest,await snapshotArtifact(join(temp,'dist')),marker);
  const source=gh('repos/'+repo+'/git/commits/'+metadata.sourceSha);
  assert.equal(source.tree.sha,expected.sourceTree,'Candidate source commit does not match approved tree');
- if(run.event==='workflow_dispatch')assert.equal(run.head_sha,metadata.sourceSha,'Candidate was not built from dispatched ref');
+ assertCandidateSource(run,metadata,source);
  await rm('dist',{recursive:true,force:true});
  await rename(join(temp,'dist'),'dist');
  await rename(join(temp,'.cache/release-manifest.json'),'.cache/release-manifest.json');

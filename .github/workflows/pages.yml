@@ -1,7 +1,8 @@
 name: Verify and deploy static Pages site
-# Explicit owner dispatch or an exact owner deployment command on a merged PR.
-# No push or merge event triggers production.
+# Changes merged or pushed to main automatically release; manual full repeats remain available.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -14,16 +15,14 @@ on:
         description: 'Optional fully verified candidate run ID (invalid candidates rebuild)'
         required: false
         type: string
-  issue_comment:
-    types: [created]
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/deploy-redcarpert '))) && 'github-pages' || format('ignored-release-{0}', github.run_id) }}
+  group: github-pages
   cancel-in-progress: false
 jobs:
   build:
-    if: ${{ github.actor_id == '218141638' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/deploy-redcarpert '))) }}
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.actor_id == '218141638'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -68,13 +67,20 @@ jobs:
           echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
       - name: Check dependency security
         run: npm audit --package-lock-only --audit-level=critical
+      - name: Find qualified verification candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPLICIT_CANDIDATE: ${{ steps.authorize.outputs.candidate_run }}
+          REQUESTED_MODE: ${{ inputs.mode || 'auto' }}
+        run: node scripts/find-release-candidate.mjs
       - name: Attempt qualified artifact promotion
         id: promotion
-        if: steps.authorize.outputs.candidate_run != ''
+        if: steps.candidate.outputs.run_id != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ steps.authorize.outputs.candidate_run }}
+          CANDIDATE_RUN: ${{ steps.candidate.outputs.run_id }}
         run: node scripts/promote-release.mjs
       - run: npm ci --prefer-offline --no-fund --no-audit
         if: steps.promotion.outcome != 'success'
@@ -173,7 +179,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Reject stale release before publication
         env:

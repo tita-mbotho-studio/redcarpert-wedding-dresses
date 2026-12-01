@@ -8,7 +8,7 @@ export function assertTrustedRun(run,job,repository,runId){
  assert.equal(run.head_repository?.full_name,repository,'Wrong source repository');
  assert.equal(run.status,'completed');
  assert.equal(run.conclusion,'success');
- assert(['workflow_dispatch','issue_comment'].includes(run.event),'Unapproved verification trigger');
+ assert(['workflow_dispatch','issue_comment','pull_request'].includes(run.event),'Unapproved verification trigger');
  assert.equal(run.actor?.id,OWNER_ID,'Wrong verification actor');
  assert.equal(run.triggering_actor?.id,OWNER_ID,'Wrong verification rerun actor');
  assert.equal(job?.name,'verify');
@@ -33,4 +33,22 @@ export function assertQualification(metadata,expected,manifest,snapshot,marker){
  assert.equal(marker.mode,'full');
  assert.equal(marker.origin,metadata.origin);
  assert.equal(marker.base,metadata.base);
+}
+
+/** Accept only a PR's checked-out merge commit or its exact event head.
+ * Tree/metadata/manifest checks remain mandatory independently of this test.
+ */
+export function assertCandidateSource(run,metadata,source){
+ if(run.event==='workflow_dispatch')assert.equal(run.head_sha,metadata.sourceSha,'Candidate was not built from dispatched ref');
+ if(run.event==='pull_request'){
+  const heads=[run.head_sha,...(run.pull_requests??[]).map(pr=>pr.head?.sha)].filter(Boolean);
+  assert(heads.some(head=>head===metadata.sourceSha||source.parents?.some(parent=>parent.sha===head)),'Candidate not bound to verified PR source');
+ }
+}
+export function candidateRuns(runs,repository,heads,prNumbers){
+ return runs.filter(run=>run.path==='.github/workflows/verify.yml'&&run.event==='pull_request'&&
+  run.repository?.full_name===repository&&run.head_repository?.full_name===repository&&
+  run.status==='completed'&&run.conclusion==='success'&&run.actor?.id===OWNER_ID&&run.triggering_actor?.id===OWNER_ID&&
+  (heads.includes(run.head_sha)||(run.pull_requests??[]).some(pr=>prNumbers.includes(pr.number)&&heads.includes(pr.head?.sha))))
+  .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
 }
