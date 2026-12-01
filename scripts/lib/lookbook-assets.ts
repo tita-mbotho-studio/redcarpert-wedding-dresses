@@ -82,10 +82,12 @@ export async function downloadLookbookClientImage(
   delay: (milliseconds:number) => Promise<void> = milliseconds => pause(milliseconds).then(()=>{}),
 ): Promise<Buffer> {
   approvedClientPhoto(url);
+  const originalUrl=new URL(url);
+  originalUrl.searchParams.set("tr","orig-true");
   const timeouts=[20000,40000,60000];
   for(let attempt=0;attempt<timeouts.length;attempt++) {
     try {
-      const response=await fetchImage(url,{
+      const response=await fetchImage(originalUrl.toString(),{
         signal:AbortSignal.timeout(timeouts[attempt]),
         headers:{"Accept":"image/webp,image/*"},
       });
@@ -243,9 +245,7 @@ export async function prepareLookbookProfiles(products:readonly CatalogueProduct
       const i=next++;
       const product=products[i];
       let original:Promise<Buffer>|undefined;
-      const originalUrl=new URL(product.image);
-      originalUrl.searchParams.set("tr","orig-true");
-      const load=()=>original??=downloadLookbookClientImage(originalUrl.toString(),product.id);
+      const load=()=>original??=downloadLookbookClientImage(product.image,product.id);
       for(const profile of profiles){
         const result=await cachedOptimizedPhoto(product,profile,load);
         const target=results.get(profile)!;
