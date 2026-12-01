@@ -128,9 +128,9 @@ jobs:
           trap 'kill "$pages_preview_pid"' EXIT
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" > /dev/null
           if [ "$REDCARPERT_RELEASE_MODE" = fast ]; then
-            npm run test:browser:fast
+            npm run test:browser:fast -- --split=true --workers=3
           else
-            npm run test:browser
+            npm run test:browser -- --split=true --workers=3 --accelerated=true
           fi
       - name: Confirm tested artifact is unchanged
         if: steps.promotion.outcome != 'success'

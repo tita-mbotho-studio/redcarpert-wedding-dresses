@@ -100,8 +100,8 @@ jobs:
           trap 'kill "$pid"' EXIT
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused "http://localhost:4173$REDCARPERT_SITE_BASE" >/dev/null
           case "$REDCARPERT_RELEASE_MODE" in
-            fast) npm run test:browser:fast ;;
-            full) npm run test:browser ;;
+            fast) npm run test:browser:fast -- --split=true --workers=3 ;;
+            full) npm run test:browser -- --split=true --workers=3 --accelerated=true ;;
             *) exit 1 ;;
           esac
       - run: node scripts/release-artifact.mjs check
