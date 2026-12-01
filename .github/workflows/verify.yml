@@ -56,10 +56,15 @@ jobs:
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://localhost:4173/redcarpert-wedding-dresses/ >/dev/null
           mode="$REQUESTED_MODE"
           if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs origin/main); fi
-          node scripts/run-browser-suite.mjs --mode="$mode"
+          case "$mode" in
+            fast) npm run test:browser:fast ;;
+            full) npm run test:browser ;;
+            *) echo "Invalid browser mode: $mode"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: verification-timings
           path: .cache/browser-reports/
+          include-hidden-files: true
           if-no-files-found: warn

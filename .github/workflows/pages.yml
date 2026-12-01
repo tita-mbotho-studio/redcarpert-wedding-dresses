@@ -100,6 +100,7 @@ jobs:
           path: |
             .cache/release-manifest.json
             .cache/browser-reports/
+          include-hidden-files: true
           if-no-files-found: warn
       - uses: actions/upload-pages-artifact@v3
         with:

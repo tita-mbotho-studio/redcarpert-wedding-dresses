@@ -13,7 +13,7 @@ try{
  const deploy=gh('repos/'+repo+'/actions/runs/'+previous.id+'/jobs?per_page=100').jobs.find(job=>job.name==='deploy');
  const markerUrl=new URL('release-info.json',PUBLIC_SITE_URL);
  markerUrl.searchParams.set('verify',process.env.GITHUB_RUN_ID??String(Date.now()));
- const response=await fetch(markerUrl,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const response=await fetch(markerUrl,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('No live release marker');
  const marker=await response.json();
  const baseline=releaseBaseline(marker,previous,deploy,{origin:PUBLIC_SITE_ORIGIN,base:REPOSITORY_BASE});
