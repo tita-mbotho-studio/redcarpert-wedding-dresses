@@ -36,14 +36,14 @@ jobs:
       actions: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Read configured Pages URL
         id: pages
-        uses: actions/configure-pages@v5
-      - uses: actions/setup-node@v4
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
@@ -100,7 +100,7 @@ jobs:
         run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
       - name: Restore validated lookbook caches
         if: steps.promotion.outcome != 'success'
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             .cache/redcarpert-lookbook
@@ -148,7 +148,7 @@ jobs:
           assert.match(marker.sourceSha,/^[a-f0-9]{40}$/);
           appendFileSync(process.env.GITHUB_OUTPUT,'marker_sha='+marker.sourceSha+'\nsource_tree='+tree+'\n');
           JS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: release-verification
@@ -158,7 +158,7 @@ jobs:
             .cache/browser-reports/
           include-hidden-files: true
           if-no-files-found: warn
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist
   deploy:
@@ -184,7 +184,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$APPROVED_SOURCE"
       - name: Deploy verified main artifact
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
       - name: Verify live deployment identity and PDF
         env:

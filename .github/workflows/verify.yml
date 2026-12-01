@@ -26,11 +26,11 @@ jobs:
       pages: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
@@ -39,20 +39,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/authorize-release-request.mjs verify
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ steps.authorize.outputs.source }}
           fetch-depth: 0
           persist-credentials: false
+      - run: npm audit --package-lock-only --audit-level=critical
       - run: npm ci --prefer-offline --no-fund --no-audit
-      - run: npm audit --audit-level=critical
       - run: npm test
       - run: npm run lint
       - run: npm run typecheck
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Read configured Pages URL
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - name: Set the configured Pages build URL
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
@@ -78,7 +78,7 @@ jobs:
         id: pdf-context
         run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
       - name: Restore validated lookbook caches
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             .cache/redcarpert-lookbook
@@ -108,7 +108,7 @@ jobs:
       - name: Qualify fully verified production artifact
         if: env.REDCARPERT_RELEASE_MODE == 'full'
         run: node scripts/qualify-release.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: env.REDCARPERT_RELEASE_MODE == 'full'
         with:
           name: release-candidate-${{ github.run_attempt }}
@@ -119,7 +119,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: verification-timings
