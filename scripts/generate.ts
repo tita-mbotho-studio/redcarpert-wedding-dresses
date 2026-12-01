@@ -31,7 +31,7 @@ const cssFiles = ['src/styles/globals.css',...['FooterBranding','CatalogueListin
 // No synthetic scrollbar hiding or fullpage/footer handoff is necessary.
 const extraCss = (await Promise.all(cssFiles.map(f=>readFile(f,'utf8')))).join('\n');
 
-const render = createNodeRenderer(routes, {localReview});
+const render = createNodeRenderer(routes);
 
 // Create favicon and home-screen artwork from the new standalone bridal monogram SVG without modifying
 // the approved header/footer logos. Unique filenames prevent browsers from serving cached

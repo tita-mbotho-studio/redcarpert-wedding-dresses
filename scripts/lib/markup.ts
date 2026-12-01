@@ -7,7 +7,7 @@ import { lookbookPlacements } from '../../src/lib/lookbook-placements.ts';
 
 export const escapeHtml = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-function lookbook(localReview: boolean) {
+function lookbook() {
  const editionYear = new Date().getFullYear();
  const pdfName = 'Redcarpert-The-Bridal-Edit-' + editionYear + '.pdf';
  const placements = lookbookPlacements(catalogueProducts);
@@ -66,20 +66,17 @@ function lookbook(localReview: boolean) {
    '<button type="button" class="redcarpert-wedding-preview-close" data-book-zoom-close aria-label="Close enlarged photograph"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div></dialog>' +
    '<div class="redcarpert-lookbook-download redcarpert-icon-cta" data-redcarpert-icon-cta="download">' +
    '<p class="redcarpert-icon-cta-label">Download The Bridal Edit (PDF)</p>' +
-   (localReview
-     ? '<button type="button" class="button redcarpert-icon-cta-button" disabled aria-label="PDF download unavailable in local review"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></button>' +
-       '<p>PDF generation is reserved for the full production build.</p></div>'
-     : '<a class="button redcarpert-icon-cta-button" href="/digital-lookbook/' + pdfName + '" download="' + pdfName + '" aria-label="Download The Bridal Edit (PDF)">' +
-       '<i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></a>' +
-       '<p>A ' + pdfPageCount + '-page editorial publication featuring five wedding dress collections.</p></div>') +
+   '<a class="button redcarpert-icon-cta-button" href="/digital-lookbook/' + pdfName + '" download="' + pdfName + '" aria-label="Download The Bridal Edit (PDF)">' +
+   '<i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></a>' +
+   '<p>A ' + pdfPageCount + '-page editorial publication featuring five wedding dress collections.</p></div>' +
    '</section>';
 }
 const voids = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
-export function createNodeRenderer(routes: readonly string[], {localReview = false}: {localReview?: boolean} = {}) {
+export function createNodeRenderer(routes: readonly string[]) {
 function render(node: DocumentNode): string {
  if(typeof node === 'string') return escapeHtml(node);
  if(['script','noscript'].includes(node.tag)) return '';
- if(node.attrs['data-lookbook-viewer'] === 'true') return lookbook(localReview);
+ if(node.attrs['data-lookbook-viewer'] === 'true') return lookbook();
  const attrs = node.tag === 'img' ? mediaImageAttrs(node.attrs)
    : node.tag === 'video' ? mediaVideoAttrs(node.attrs) : {...node.attrs};
  if (attrs.href && routes.includes(attrs.href) && attrs.href !== '/') attrs.href += '/';

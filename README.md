@@ -14,7 +14,7 @@ npm run check
 npm run dev
 ```
 
-Visit `http://localhost:5173/redcarpert-wedding-dresses/`. Changes to catalogue data or page adapters require restarting `npm run dev` to regenerate the HTML. The PDF download is disabled only in local development; the full production build creates the downloadable PDF.
+Visit `http://localhost:5173/redcarpert-wedding-dresses/`. Changes to catalogue data or page adapters require restarting `npm run dev` to regenerate the HTML. The PDF download retains the production design in local development, but the PDF itself is only available after the full production build.
 
 ## Data and media
 
