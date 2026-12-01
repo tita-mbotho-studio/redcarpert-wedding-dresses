@@ -9,10 +9,10 @@ const p=await b.newPage({viewport:{width,height:900}});let errors=[];p.on('pagee
 await p.goto((browserRoot+"/"),{waitUntil:'domcontentloaded'});await p.waitForTimeout(2600);
 if(width===1440){
   await p.keyboard.press('ArrowDown');
-  await p.waitForFunction(()=>scrollY>0);
+  await p.waitForTimeout(650);
   assert(await p.evaluate(()=>scrollY>0),'native keyboard scrolling');
   await p.mouse.wheel(0,320);
-  await p.waitForFunction(()=>scrollY>100);
+  await p.waitForTimeout(650);
   assert(await p.evaluate(()=>scrollY>100),'native wheel scrolling');
   await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
   await p.waitForTimeout(100);
