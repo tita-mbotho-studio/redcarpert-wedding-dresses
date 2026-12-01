@@ -1,0 +1,11 @@
+# Implementation 91 — CI/CD performance optimization
+
+Phase 91.1–91.3, first candidate. No deployment approval or application design change. The existing production gate remains full regression. Latest approved release baseline: run 46539802465, 1487 s wall time, 1341 s browser suite, 795 s general route audit, 333 s enhanced reader (script timings estimated from log boundaries). Earlier full browser runs: 1345 s (80), 1314 s (81–88).
+
+Changes:
+- All 17 browser scripts retained; timed runner records per-script logs, outcomes and wall time, fails closed and has explicit bounded worker count (default 2).
+- General browser audit keeps 195 route/viewport combinations plus 404, including reload for each. Replaces 741 s of unconditional sleeps with actual document/local resource/font readiness. External requests are intercepted only in the structural audit; dedicated real and failure-path coverage remains. Capture screenshots on failure.
+- Enhanced lookbook full mode keeps exhaustive traversal in both directions at all three widths; observes real PageFlip state instead of fixed post-flip sleep. Fast mode uses the real vendor and public turnToPage API to set up boundary scenarios, plus actual animated transitions and touch/photo/keyboard interactions. Production runtime is unchanged.
+- No Playwright dependency changes or paid runners. Current runner is an incremental bridge to Playwright Test if benchmark evidence justifies migration.
+
+Benchmark: run full and fast using the same commit and runner image. Compare with historical baseline; do not claim release speed from a benchmark alone. Record coverage, wall time and individual timings. Keep both modes available and do not loosen the release gate before evidence. Follow-on: consolidate remaining waits/duplicate assertions, root-artifact-only validation, conservative change-aware selection, PDF cache and authorized permanent workflow dispatch. Existing manual deployment safeguards preserved.

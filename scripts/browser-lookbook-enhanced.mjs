@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { catalogueProducts } from '../src/data/catalogue.ts';
 import { lookbookPlacements } from '../src/lib/lookbook-placements.ts';
 const pageCount=lookbookPlacements(catalogueProducts).length+2;
+const exhaustive=!process.argv.includes('--representative');
+if(process.argv.slice(2).some(arg=>!['--exhaustive','--representative'].includes(arg)))throw Error('Unknown lookbook test mode');
 
 /** Real StPageFlip regression, not the CDN-blocked fallback test.
  * Isolate flipping from the externally hosted Pexels image availability. */
@@ -19,6 +21,16 @@ try {
     });
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
+    // Exercise the real pinned vendor, instrumented only in this test context.
+    // Observe documented engine state and use the actual turnToPage API to
+    // position representative boundary scenarios. No production animation changes.
+    await page.route('https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js',async route=>{
+      const response=await route.fetch({timeout:15000});
+      assert.equal(response.status(),200,'pinned PageFlip vendor must load');
+      const body=await response.text();
+      await route.fulfill({response,body:body+'\n;(()=>{const Real=window.St.PageFlip;window.St.PageFlip=class extends Real{constructor(...args){super(...args);window.__ciRealPageFlip=this;}};})();'});
+    });
+    await page.route('https://ik.imagekit.io/**',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1600"><rect width="900" height="1600" fill="silver"/></svg>'}));
     await page.route('https://images.pexels.com/**',route=>route.abort());
     await page.goto(root,{waitUntil:'domcontentloaded'});
     const book=page.locator('#redcarpert-flipbook');
@@ -34,7 +46,7 @@ try {
           return direction>0 ? current>previous : current<previous;
         },{previous,direction},{timeout:12000}
       );
-      await page.waitForTimeout(880);
+      await page.waitForFunction(()=>window.__ciRealPageFlip?.getFlipController().getState()==='read',null,{timeout:12000});
       const now=await current();
       assert(direction>0?now>previous:now<previous,'page-turn stalled');
       return now;
@@ -44,7 +56,7 @@ try {
     let position=await current();
     assert.equal(position,1,'starts on cover');
     let count=0;
-    while(position<pageCount && count<pageCount){
+    while(position<pageCount && count<(exhaustive?pageCount:2)){
       assert.equal(await next.isDisabled(),false,'next disabled before back cover');
       await next.click();
       position=await progresses(position,1);
@@ -103,7 +115,14 @@ try {
         }
       }
     }
-    assert.equal(position,pageCount,'reached back cover across all spreads');
+    if(!exhaustive){
+      await page.evaluate(pageIndex=>window.__ciRealPageFlip.turnToPage(pageIndex),pageCount-2);
+      position=await current();
+      assert(position<pageCount,'position before final numbered cover');
+      await next.click();
+      position=await progresses(position,1);
+    }
+    assert.equal(position,pageCount,exhaustive?'reached back cover across all spreads':'real next reaches back cover');
     assert.equal(await next.isDisabled(),true);
     await previous.click();
     position=await progresses(position,-1);
@@ -113,6 +132,10 @@ try {
     await page.keyboard.press('ArrowRight');
     position=await progresses(position,1);
     count=0;
+    if(!exhaustive){
+      await page.evaluate(()=>window.__ciRealPageFlip.turnToPage(1));
+      position=await current();
+    }
     while(position>1 && count<pageCount){
       await previous.click();
       position=await progresses(position,-1);
@@ -126,7 +149,7 @@ try {
       // would otherwise land on the page background rather than the book.
       const livePage=book.locator('.stf__block');
       await livePage.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(150);
+      await livePage.waitFor({state:'visible'});
       const bounds=await livePage.boundingBox();
       assert(bounds,'animated book is visible on mobile');
       const y=Math.max(35,Math.min(865,bounds.y+bounds.height*.5));
@@ -151,7 +174,7 @@ try {
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'no horizontal overflow');
     assert.deepEqual(errors,[],'no JavaScript errors');
-    console.log('Enhanced lookbook PASS',width,'px, at',position,'last page, real vendor loaded');
+    console.log('Enhanced lookbook PASS',width,'px, at',position,'last page, real vendor loaded, '+(exhaustive?'exhaustive':'representative'));
     await page.close();
   }
 } finally { await browser.close(); }
