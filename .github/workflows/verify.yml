@@ -19,7 +19,7 @@ concurrency:
 jobs:
   verify:
     if: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify-redcarpert '))) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -49,7 +49,7 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run typecheck
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node scripts/prepare-ci-browser.mjs
       - name: Read configured Pages URL
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
