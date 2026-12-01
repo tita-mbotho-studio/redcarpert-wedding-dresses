@@ -31,7 +31,19 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       # The lookbook PDF requires Chromium during static generation.
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Set PDF edition cache context
+        id: pdf-context
+        run: echo "year=$(date -u +%Y)" >> "$GITHUB_OUTPUT"
+      - name: Restore validated lookbook caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/redcarpert-lookbook
+            .cache/redcarpert-lookbook-pdf
+          key: lookbook-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pdf-context.outputs.year }}-${{ env.REDCARPERT_SITE_BASE || 'legacy' }}-${{ hashFiles('package-lock.json', 'src/data/client-*-dresses.json', 'src/data/client-ball-gowns.json', 'src/data/products.json', 'src/data/catalogue.ts', 'src/lib/luxury-lookbook.ts', 'src/lib/lookbook-placements.ts', 'src/lib/pricing.ts', 'src/lib/whatsapp-messages.ts', 'src/config/**', 'scripts/lib/lookbook-assets.ts', 'scripts/lib/lookbook-pdf-cache.ts', 'public/redcarpert/brand/redcarpert-logo.png') }}
+          restore-keys: |
+            lookbook-v1-${{ runner.os }}-${{ runner.arch }}-
       - run: npm run build
       - run: npm run test:dist
       - name: Production browser regressions
