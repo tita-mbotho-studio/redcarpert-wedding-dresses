@@ -3,645 +3,698 @@
   "dresses": [
     {
       "id": "mermaid-lefa-dress",
-      "priceZar": 12900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 3000,
-        "maxZar": 4600
-      }
+        "minZar": 10000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-36"
     },
     {
       "id": "mermaid-shantel-dress",
-      "priceZar": 14500,
+      "priceZar": 35000,
       "rentalPriceRangeZar": {
-        "minZar": 3300,
-        "maxZar": 5200
-      }
+        "minZar": 6000,
+        "maxZar": 15000
+      },
+      "availableSizes": "32-36"
     },
     {
       "id": "ball-gown-01",
-      "priceZar": 22900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5300,
-        "maxZar": 8200
-      }
+        "minZar": 15000,
+        "maxZar": 25000
+      },
+      "availableSizes": "34-38"
     },
     {
       "id": "ball-gown-02",
-      "priceZar": 24900,
+      "priceZar": 43000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "32-38"
     },
     {
       "id": "ball-gown-03",
-      "priceZar": 32900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 7600,
-        "maxZar": 11800
-      }
+        "minZar": 10000,
+        "maxZar": 18000
+      },
+      "availableSizes": "34-40"
     },
     {
       "id": "ball-gown-04",
-      "priceZar": 21900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 15000,
+        "maxZar": 18000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "ball-gown-05",
-      "priceZar": 36900,
+      "priceZar": 49000,
       "rentalPriceRangeZar": {
-        "minZar": 8500,
-        "maxZar": 13300
-      }
+        "minZar": 16000,
+        "maxZar": 25000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "ball-gown-06",
-      "priceZar": 29900,
+      "priceZar": 38000,
       "rentalPriceRangeZar": {
-        "minZar": 6900,
-        "maxZar": 10800
-      }
+        "minZar": 9500,
+        "maxZar": 15000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "ball-gown-07",
-      "priceZar": 19900,
+      "priceZar": 38000,
       "rentalPriceRangeZar": {
-        "minZar": 4600,
-        "maxZar": 7200
-      }
+        "minZar": 9500,
+        "maxZar": 16000
+      },
+      "availableSizes": "34-42"
     },
     {
       "id": "ball-gown-08",
-      "priceZar": 23900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5500,
-        "maxZar": 8600
-      }
+        "minZar": 10000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-38"
     },
     {
       "id": "ball-gown-09",
-      "priceZar": 38900,
+      "priceZar": 35000,
       "rentalPriceRangeZar": {
-        "minZar": 8900,
-        "maxZar": 14000
-      }
+        "minZar": 7500,
+        "maxZar": 15000
+      },
+      "availableSizes": "30-36"
     },
     {
       "id": "ball-gown-10",
-      "priceZar": 25900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 6000,
-        "maxZar": 9300
-      }
+        "minZar": 13000,
+        "maxZar": 20000
+      },
+      "availableSizes": "30-40"
     },
     {
       "id": "ball-gown-11",
-      "priceZar": 31900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 7300,
-        "maxZar": 11500
-      }
+        "minZar": 10000,
+        "maxZar": 18000
+      },
+      "availableSizes": "34-38"
     },
     {
       "id": "ball-gown-12",
-      "priceZar": 31900,
+      "priceZar": 51000,
       "rentalPriceRangeZar": {
-        "minZar": 7300,
-        "maxZar": 11500
-      }
+        "minZar": 13000,
+        "maxZar": 25000
+      },
+      "availableSizes": "32-36"
     },
     {
       "id": "ball-gown-felicia-dress",
-      "priceZar": 22900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5300,
-        "maxZar": 8200
-      }
+        "minZar": 10000,
+        "maxZar": 25000
+      },
+      "availableSizes": "32-40"
     },
     {
       "id": "ball-gown-kopiey-dress",
-      "priceZar": 21900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-42"
     },
     {
       "id": "ball-gown-mary-girl-dress",
-      "priceZar": 29900,
+      "priceZar": 38000,
       "rentalPriceRangeZar": {
-        "minZar": 6900,
-        "maxZar": 10800
-      }
+        "minZar": 10000,
+        "maxZar": 16000
+      },
+      "availableSizes": "34-38"
     },
     {
       "id": "ball-gown-mpho-dress",
-      "priceZar": 38900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 8900,
-        "maxZar": 14000
-      }
+        "minZar": 10000,
+        "maxZar": 20000
+      },
+      "availableSizes": "30-36"
     },
     {
       "id": "ruffled-dress-02",
-      "priceZar": 16900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 13000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-42"
     },
     {
       "id": "ruffled-2lie-dress",
-      "priceZar": 16900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 13000,
+        "maxZar": 25000
+      },
+      "availableSizes": "34-42"
     },
     {
       "id": "ruffled-khonani-dress",
-      "priceZar": 16900,
+      "priceZar": 39000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 13000,
+        "maxZar": 23000
+      },
+      "availableSizes": "30-32"
     },
     {
       "id": "ruffled-mabeleko-dress",
-      "priceZar": 16900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 14000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-34"
     },
     {
       "id": "ruffled-nell-dress",
-      "priceZar": 16900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 13000,
+        "maxZar": 25000
+      },
+      "availableSizes": "32-36"
     },
     {
       "id": "ruffled-nthabiseng-dress",
-      "priceZar": 16900,
+      "priceZar": 52000,
       "rentalPriceRangeZar": {
-        "minZar": 3900,
-        "maxZar": 6100
-      }
+        "minZar": 15000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-34"
     },
     {
       "id": "modern-tradition-01",
-      "priceZar": 32900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 7600,
-        "maxZar": 11800
-      }
+        "minZar": 10000,
+        "maxZar": 18000
+      },
+      "availableSizes": "34-40"
     },
     {
       "id": "modern-tradition-02",
-      "priceZar": 21900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 15000,
+        "maxZar": 18000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "modern-tradition-03",
-      "priceZar": 36900,
+      "priceZar": 49000,
       "rentalPriceRangeZar": {
-        "minZar": 8500,
-        "maxZar": 13300
-      }
+        "minZar": 16000,
+        "maxZar": 25000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "modern-tradition-04",
-      "priceZar": 24900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 15000,
+        "maxZar": 18000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "modern-tradition-05",
-      "priceZar": 32900,
+      "priceZar": 52000,
       "rentalPriceRangeZar": {
-        "minZar": 7600,
-        "maxZar": 11800
-      }
+        "minZar": 17000,
+        "maxZar": 25000
+      },
+      "availableSizes": "38-40"
     },
     {
       "id": "modern-tradition-06",
-      "priceZar": 24900,
+      "priceZar": 52000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 17000,
+        "maxZar": 25000
+      },
+      "availableSizes": "38-40"
     },
     {
       "id": "2-in-1-kwena-dress",
-      "priceZar": 21900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "36-38"
     },
     {
       "id": "2-in-1-winnie-dress",
-      "priceZar": 24900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
-    },
-    {
-      "id": "2-in-1-athalia-dress",
-      "priceZar": 28900,
-      "rentalPriceRangeZar": {
-        "minZar": 6600,
-        "maxZar": 10400
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "36-38"
     },
     {
       "id": "2-in-1-mmematlala-dress",
-      "priceZar": 33900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 7800,
-        "maxZar": 12200
-      }
+        "minZar": 15000,
+        "maxZar": 18000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "2-in-1-nthabiseng-dress",
-      "priceZar": 21900,
+      "priceZar": 52000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 15000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-34"
     },
     {
       "id": "2-in-1-moreteadi-dress",
-      "priceZar": 24900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 15000,
+        "maxZar": 18000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "2-in-1-rebaone-dress",
-      "priceZar": 28900,
+      "priceZar": 38000,
       "rentalPriceRangeZar": {
-        "minZar": 6600,
-        "maxZar": 10400
-      }
+        "minZar": 7500,
+        "maxZar": 19500
+      },
+      "availableSizes": "30-42"
     },
     {
       "id": "2-in-1-nhlanhla-dress",
-      "priceZar": 33900,
+      "priceZar": 42000,
       "rentalPriceRangeZar": {
-        "minZar": 7800,
-        "maxZar": 12200
-      }
+        "minZar": 10000,
+        "maxZar": 21000
+      },
+      "availableSizes": "32-36"
     },
     {
       "id": "2-in-1-kholofelo-dress",
-      "priceZar": 21900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 10000,
+        "maxZar": 21000
+      },
+      "availableSizes": "36-38"
     },
     {
       "id": "2-in-1-mahlako-dress",
-      "priceZar": 24900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 10000,
+        "maxZar": 21000
+      },
+      "availableSizes": "32-38"
     },
     {
       "id": "2-in-1-norah2-dress",
-      "priceZar": 28900,
+      "priceZar": 49000,
       "rentalPriceRangeZar": {
-        "minZar": 6600,
-        "maxZar": 10400
-      }
+        "minZar": 10000,
+        "maxZar": 22000
+      },
+      "availableSizes": "38-40"
     },
     {
       "id": "2-in-1-renolda-dress",
-      "priceZar": 33900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 7800,
-        "maxZar": 12200
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-36"
     },
     {
       "id": "2-in-1-lerato-dress",
-      "priceZar": 21900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-42"
     },
     {
       "id": "2-in-1-namngweza-dress",
-      "priceZar": 24900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "38-42"
     },
     {
       "id": "2-in-1-boitumelo-dress",
-      "priceZar": 28900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 6600,
-        "maxZar": 10400
-      }
+        "minZar": 14000,
+        "maxZar": 22000
+      },
+      "availableSizes": "40-44"
     },
     {
       "id": "2-in-1-atok-dress",
-      "priceZar": 33900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 7800,
-        "maxZar": 12200
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "36-40"
     },
     {
       "id": "2-in-1-busisiwe-dress",
-      "priceZar": 21900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 15000,
+        "maxZar": 21000
+      },
+      "availableSizes": "32-42"
     },
     {
       "id": "2-in-1-palesa-dress",
-      "priceZar": 24900,
+      "priceZar": 52000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 15000,
+        "maxZar": 25000
+      },
+      "availableSizes": "30-36"
     },
     {
       "id": "2-in-1-keolebogile-dress",
-      "priceZar": 28900,
+      "priceZar": 48000,
       "rentalPriceRangeZar": {
-        "minZar": 6600,
-        "maxZar": 10400
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-38"
     },
     {
       "id": "2-in-1-conny-dress",
-      "priceZar": 33900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 7800,
-        "maxZar": 12200
-      }
+        "minZar": 10000,
+        "maxZar": 19500
+      },
+      "availableSizes": "32-36"
     },
     {
       "id": "2-in-1-lebone-dress",
-      "priceZar": 21900,
+      "priceZar": 35000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 10000,
+        "maxZar": 19500
+      },
+      "availableSizes": "30-36"
     },
     {
       "id": "2-in-1-brenda-dress",
-      "priceZar": 21900,
+      "priceZar": 45000,
       "rentalPriceRangeZar": {
-        "minZar": 5000,
-        "maxZar": 7900
-      }
+        "minZar": 13000,
+        "maxZar": 21000
+      },
+      "availableSizes": "30-42"
     },
     {
       "id": "2-in-1-refiloe-dress",
-      "priceZar": 24900,
+      "priceZar": 38000,
       "rentalPriceRangeZar": {
-        "minZar": 5700,
-        "maxZar": 9000
-      }
+        "minZar": 7500,
+        "maxZar": 19500
+      },
+      "availableSizes": "30-42"
+    },
+    {
+      "id": "modern-tradition-07",
+      "priceZar": 45000,
+      "rentalPriceRangeZar": {
+        "minZar": 15000,
+        "maxZar": 21000
+      },
+      "availableSizes": "34-38"
     }
   ],
-  "priceStatus": "draft",
+  "priceStatus": "confirmed",
   "priceRangesZar": {
     "mermaid-lefa-dress": {
-      "minZar": 8900,
-      "maxZar": 12900
+      "minZar": 10000,
+      "maxZar": 25000
     },
     "mermaid-shantel-dress": {
-      "minZar": 9900,
-      "maxZar": 14500
+      "minZar": 6000,
+      "maxZar": 15000
     },
     "ball-gown-01": {
-      "minZar": 13500,
-      "maxZar": 22900
+      "minZar": 15000,
+      "maxZar": 25000
     },
     "ball-gown-02": {
-      "minZar": 14900,
-      "maxZar": 24900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "ball-gown-03": {
-      "minZar": 19900,
-      "maxZar": 32900
+      "minZar": 10000,
+      "maxZar": 18000
     },
     "ball-gown-04": {
-      "minZar": 12900,
-      "maxZar": 21900
+      "minZar": 15000,
+      "maxZar": 18000
     },
     "ball-gown-05": {
-      "minZar": 22900,
-      "maxZar": 36900
+      "minZar": 16000,
+      "maxZar": 25000
     },
     "ball-gown-06": {
-      "minZar": 17900,
-      "maxZar": 29900
+      "minZar": 9500,
+      "maxZar": 15000
     },
     "ball-gown-07": {
-      "minZar": 11900,
-      "maxZar": 19900
+      "minZar": 9500,
+      "maxZar": 16000
     },
     "ball-gown-08": {
-      "minZar": 13900,
-      "maxZar": 23900
+      "minZar": 10000,
+      "maxZar": 21000
     },
     "ball-gown-09": {
-      "minZar": 23900,
-      "maxZar": 38900
+      "minZar": 7500,
+      "maxZar": 15000
     },
     "ball-gown-10": {
-      "minZar": 15900,
-      "maxZar": 25900
+      "minZar": 13000,
+      "maxZar": 20000
     },
     "ball-gown-11": {
-      "minZar": 18900,
-      "maxZar": 31900
+      "minZar": 10000,
+      "maxZar": 18000
     },
     "ball-gown-12": {
-      "minZar": 18900,
-      "maxZar": 31900
+      "minZar": 13000,
+      "maxZar": 25000
     },
     "ball-gown-felicia-dress": {
-      "minZar": 13700,
-      "maxZar": 22900
+      "minZar": 10000,
+      "maxZar": 25000
     },
     "ball-gown-kopiey-dress": {
-      "minZar": 13100,
-      "maxZar": 21900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "ball-gown-mary-girl-dress": {
-      "minZar": 17900,
-      "maxZar": 29900
+      "minZar": 10000,
+      "maxZar": 16000
     },
     "ball-gown-mpho-dress": {
-      "minZar": 23300,
-      "maxZar": 38900
+      "minZar": 10000,
+      "maxZar": 20000
     },
     "ruffled-dress-02": {
-      "minZar": 11900,
-      "maxZar": 16900
+      "minZar": 13000,
+      "maxZar": 25000
     },
     "ruffled-2lie-dress": {
-      "minZar": 10100,
-      "maxZar": 16900
+      "minZar": 13000,
+      "maxZar": 25000
     },
     "ruffled-khonani-dress": {
-      "minZar": 10100,
-      "maxZar": 16900
+      "minZar": 13000,
+      "maxZar": 23000
     },
     "ruffled-mabeleko-dress": {
-      "minZar": 10100,
-      "maxZar": 16900
+      "minZar": 14000,
+      "maxZar": 25000
     },
     "ruffled-nell-dress": {
-      "minZar": 10100,
-      "maxZar": 16900
+      "minZar": 13000,
+      "maxZar": 25000
     },
     "ruffled-nthabiseng-dress": {
-      "minZar": 10100,
-      "maxZar": 16900
+      "minZar": 15000,
+      "maxZar": 25000
     },
     "modern-tradition-01": {
-      "minZar": 19900,
-      "maxZar": 32900
+      "minZar": 10000,
+      "maxZar": 18000
     },
     "modern-tradition-02": {
-      "minZar": 12900,
-      "maxZar": 21900
+      "minZar": 15000,
+      "maxZar": 18000
     },
     "modern-tradition-03": {
-      "minZar": 22900,
-      "maxZar": 36900
+      "minZar": 16000,
+      "maxZar": 25000
     },
     "modern-tradition-04": {
-      "minZar": 17900,
-      "maxZar": 24900
+      "minZar": 15000,
+      "maxZar": 18000
     },
     "modern-tradition-05": {
-      "minZar": 19700,
-      "maxZar": 32900
+      "minZar": 17000,
+      "maxZar": 25000
     },
     "modern-tradition-06": {
-      "minZar": 14900,
-      "maxZar": 24900
+      "minZar": 17000,
+      "maxZar": 25000
     },
     "2-in-1-kwena-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-winnie-dress": {
-      "minZar": 17900,
-      "maxZar": 24900
-    },
-    "2-in-1-athalia-dress": {
-      "minZar": 20900,
-      "maxZar": 28900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-mmematlala-dress": {
-      "minZar": 24900,
-      "maxZar": 33900
+      "minZar": 15000,
+      "maxZar": 18000
     },
     "2-in-1-nthabiseng-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 15000,
+      "maxZar": 25000
     },
     "2-in-1-moreteadi-dress": {
-      "minZar": 17900,
-      "maxZar": 24900
+      "minZar": 15000,
+      "maxZar": 18000
     },
     "2-in-1-rebaone-dress": {
-      "minZar": 20900,
-      "maxZar": 28900
+      "minZar": 7500,
+      "maxZar": 19500
     },
     "2-in-1-nhlanhla-dress": {
-      "minZar": 24900,
-      "maxZar": 33900
+      "minZar": 10000,
+      "maxZar": 21000
     },
     "2-in-1-kholofelo-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 10000,
+      "maxZar": 21000
     },
     "2-in-1-mahlako-dress": {
-      "minZar": 17900,
-      "maxZar": 24900
+      "minZar": 10000,
+      "maxZar": 21000
     },
     "2-in-1-norah2-dress": {
-      "minZar": 20900,
-      "maxZar": 28900
+      "minZar": 10000,
+      "maxZar": 22000
     },
     "2-in-1-renolda-dress": {
-      "minZar": 24900,
-      "maxZar": 33900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-lerato-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-namngweza-dress": {
-      "minZar": 17900,
-      "maxZar": 24900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-boitumelo-dress": {
-      "minZar": 20900,
-      "maxZar": 28900
+      "minZar": 14000,
+      "maxZar": 22000
     },
     "2-in-1-atok-dress": {
-      "minZar": 24900,
-      "maxZar": 33900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-busisiwe-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 15000,
+      "maxZar": 21000
     },
     "2-in-1-palesa-dress": {
-      "minZar": 17900,
-      "maxZar": 24900
+      "minZar": 15000,
+      "maxZar": 25000
     },
     "2-in-1-keolebogile-dress": {
-      "minZar": 20900,
-      "maxZar": 28900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-conny-dress": {
-      "minZar": 24900,
-      "maxZar": 33900
+      "minZar": 10000,
+      "maxZar": 19500
     },
     "2-in-1-lebone-dress": {
-      "minZar": 15900,
-      "maxZar": 21900
+      "minZar": 10000,
+      "maxZar": 19500
     },
     "2-in-1-brenda-dress": {
-      "minZar": 13100,
-      "maxZar": 21900
+      "minZar": 13000,
+      "maxZar": 21000
     },
     "2-in-1-refiloe-dress": {
-      "minZar": 14900,
-      "maxZar": 24900
+      "minZar": 7500,
+      "maxZar": 19500
+    },
+    "modern-tradition-07": {
+      "minZar": 15000,
+      "maxZar": 21000
     }
   },
-  "priceRangeStatus": "illustrative",
-  "rentalPriceStatus": "draft",
-  "priceApproval": "pending-client-review"
+  "priceRangeStatus": "confirmed-rental",
+  "rentalPriceStatus": "confirmed",
+  "priceApproval": "client-approved"
 }

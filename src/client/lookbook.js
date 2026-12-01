@@ -8,6 +8,7 @@ export const lookbookEntries = catalogueProducts.map(product => ({
   name: product.name,
   image: product.image,
   priceZar: product.priceZar,
+  availableSizes: product.availableSizes,
   salePriceLabel: salePriceLabelForDress(product.id),
   salePriceDisplay: displaySalePriceForDress(product.id),
   rentalPriceDisplay: displayRentalPriceForDress(product.id),

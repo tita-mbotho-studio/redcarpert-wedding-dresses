@@ -1,4 +1,5 @@
 import { catalogueCategories, collectionsForDress, type CatalogueProduct } from '../data/catalogue.ts';
+import { availableSizesForDress, priceForDress } from './pricing.ts';
 import clientMermaidDresses from '../data/client-mermaid-dresses.json' with { type: 'json' };
 import clientBallGowns from '../data/client-ball-gowns.json' with { type: 'json' };
 import clientRuffledDresses from '../data/client-ruffled-dresses.json' with { type: 'json' };
@@ -39,6 +40,8 @@ export function validateCatalogue(products: readonly CatalogueProduct[]): void {
     }
     if (!Number.isSafeInteger(product.priceZar) || product.priceZar<=0)
       throw new Error('Invalid catalogue price for '+product.id);
+    if (product.priceZar!==priceForDress(product.id) || product.availableSizes!==availableSizesForDress(product.id))
+      throw new Error('Incorrect confirmed price or available sizes for '+product.id);
     if (product.detailReference !== null)
       throw new Error('Unverified catalogue status for '+product.id);
     if (!/^\/product\/preview\/[a-z0-9-]+$/.test(product.previewRoute) || routes.has(product.previewRoute))

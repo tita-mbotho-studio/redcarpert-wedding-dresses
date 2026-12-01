@@ -45,6 +45,7 @@ export function dressFittingMessage(product: CatalogueProduct, modernPage?: Mode
     `*Collection:* ${modernPage ? "Modern Tradition Dresses" : category.name}`,
     `*Sale Price:* ${displaySalePriceForDress(product.id)}`,
     `*Rental Price Range:* ${displayRentalPriceForDress(product.id)}`,
+    `*Available Sizes:* ${product.availableSizes}`,
     `*Dress Link:* ${dressPageUrl(product,modernPage)}`,
     "",
     RENTAL_CONDITION_NOTE,

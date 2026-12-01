@@ -632,3 +632,18 @@ body .redcarpert-dress-photo-dialog.redcarpert-dress-pointer-opened
   font: 400 clamp(10px, .9vw, 12px)/1.5 "Open Sans", sans-serif;
   text-align: center;
 }
+
+/* Client-supplied sizes are informational, not inventory selection. */
+#main-container [data-detail-preview] .redcarpert-detail-sizes {
+  width: 100%;
+  padding-top: var(--redcarpert-space-12);
+  margin-top: var(--redcarpert-space-12);
+  border-top: 1px solid #e7ddd1;
+  text-align: center;
+}
+#main-container [data-detail-preview] p.redcarpert-detail-size-value {
+  margin: 0 !important;
+  color: #564437;
+  font: 400 clamp(18px, 1.8vw, 24px)/1.3 Georgia, "Times New Roman", serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
