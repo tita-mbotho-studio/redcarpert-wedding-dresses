@@ -4,8 +4,6 @@ import sharp from 'sharp';
 import { sitePages } from '../src/data/site';
 import { catalogueProducts } from '../src/data/catalogue';
 import { publicStaticRoutes } from '../src/lib/public-routes';
-import { cachedLuxuryLookbookPdf } from './lib/lookbook-pdf-cache';
-import { prepareLookbookImages, lookbookProfileFromEnvironment, LOOKBOOK_PROFILES } from './lib/lookbook-assets';
 import { generalFittingMessage, dressFittingMessage } from '../src/lib/whatsapp-messages';
 import { siteMetadata } from '../src/data/metadata';
 import { pageLoaderCss, pageLoaderMarkup, pageLoaderFallback } from '../src/lib/page-loader';
@@ -21,6 +19,7 @@ import { preparePage } from './lib/prepare-page';
 const base = REPOSITORY_BASE;
 const root = '.generated';
 const demonstrationReviews = process.argv.includes('--demo-reviews');
+const localReview = process.argv.includes('--local-review');
 // Validate all catalogue records and public routes before clearing prior generated files.
 validateCatalogue(catalogueProducts);
 validateDressGalleryMappings();
@@ -32,7 +31,7 @@ const cssFiles = ['src/styles/globals.css',...['FooterBranding','CatalogueListin
 // No synthetic scrollbar hiding or fullpage/footer handoff is necessary.
 const extraCss = (await Promise.all(cssFiles.map(f=>readFile(f,'utf8')))).join('\n');
 
-const render = createNodeRenderer(routes);
+const render = createNodeRenderer(routes, {localReview});
 
 // Create favicon and home-screen artwork from the new standalone bridal monogram SVG without modifying
 // the approved header/footer logos. Unique filenames prevent browsers from serving cached
@@ -81,19 +80,25 @@ for(const route of routes) {
 }
 track(await readFile('src/client/lookbook.js','utf8'));
 await copyTrackedAssets(root);
-const editionYear=new Date().getFullYear();
-const bookProfile=lookbookProfileFromEnvironment();
-const {images:bookImages,audit:bookImageAudit}=await prepareLookbookImages(catalogueProducts,bookProfile);
-const officialLogo=await readFile('public/redcarpert/brand/redcarpert-logo.png');
-const pdf=await cachedLuxuryLookbookPdf(catalogueProducts,bookImages,bookImageAudit,{year:editionYear,logo:officialLogo},bookProfile);
-const imageBytes=bookImageAudit.reduce((sum,photo)=>sum+photo.byteSize,0);
-console.log(`[Bridal Edit] ${bookProfile}: ${bookImages.length} photos, ${(imageBytes/1e6).toFixed(2)} MB encoded images, ${(pdf.length/1e6).toFixed(2)} MB PDF.`);
-await mkdir(root+'/static/digital-lookbook',{recursive:true});
-const premiumPdfName='Redcarpert-The-Bridal-Edit-'+editionYear+'.pdf';
-await Promise.all([
- writeFile(root+'/static/digital-lookbook/'+premiumPdfName,pdf),
- writeFile(root+'/lookbook-image-audit.json',JSON.stringify({editionYear,profile:bookProfile,settings:LOOKBOOK_PROFILES[bookProfile],photoCount:bookImageAudit.length,imageBytes,pdfByteSize:pdf.length,photos:bookImageAudit},null,2)),
-]);
+if (localReview) {
+ console.log('[Bridal Edit] Local review: PDF generation is skipped. The full production build generates and verifies the downloadable PDF.');
+} else {
+ const { cachedLuxuryLookbookPdf } = await import('./lib/lookbook-pdf-cache');
+ const { prepareLookbookImages, lookbookProfileFromEnvironment, LOOKBOOK_PROFILES } = await import('./lib/lookbook-assets');
+ const editionYear=new Date().getFullYear();
+ const bookProfile=lookbookProfileFromEnvironment();
+ const {images:bookImages,audit:bookImageAudit}=await prepareLookbookImages(catalogueProducts,bookProfile);
+ const officialLogo=await readFile('public/redcarpert/brand/redcarpert-logo.png');
+ const pdf=await cachedLuxuryLookbookPdf(catalogueProducts,bookImages,bookImageAudit,{year:editionYear,logo:officialLogo},bookProfile);
+ const imageBytes=bookImageAudit.reduce((sum,photo)=>sum+photo.byteSize,0);
+ console.log(`[Bridal Edit] ${bookProfile}: ${bookImages.length} photos, ${(imageBytes/1e6).toFixed(2)} MB encoded images, ${(pdf.length/1e6).toFixed(2)} MB PDF.`);
+ await mkdir(root+'/static/digital-lookbook',{recursive:true});
+ const premiumPdfName='Redcarpert-The-Bridal-Edit-'+editionYear+'.pdf';
+ await Promise.all([
+  writeFile(root+'/static/digital-lookbook/'+premiumPdfName,pdf),
+  writeFile(root+'/lookbook-image-audit.json',JSON.stringify({editionYear,profile:bookProfile,settings:LOOKBOOK_PROFILES[bookProfile],photoCount:bookImageAudit.length,imageBytes,pdfByteSize:pdf.length,photos:bookImageAudit},null,2)),
+ ]);
+}
 await writeFile(root+'/404.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found | Redcarpert</title><link rel="icon" type="image/png" sizes="32x32" href="${base}redcarpert/brand/redcarpert-bridal-favicon-v2-32.png"><link rel="apple-touch-icon" sizes="180x180" href="${base}redcarpert/brand/redcarpert-bridal-touch-v2-180.png"></head><body class="redcarpert-not-found"><main style="text-align:center"><h1>Page not found</h1><p>This page is unavailable.</p><a href="${base}">Return to Redcarpert Wedding Dresses</a></main></body></html>`);
 await writeFile(root+'/routes.json',JSON.stringify(routes));
 console.log(`Generated ${routes.length} approved pages and ${assets.size} reachable assets.`);

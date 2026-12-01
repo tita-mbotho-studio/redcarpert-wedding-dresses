@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as pause } from "node:timers/promises";
 import path from "node:path";
-import { downloadPortableLookbookSeed, portableLookbookSeedDirectory, isHostedBuild } from "./lookbook-cache-seed.ts";
 import sharp from "sharp";
 import type { CatalogueProduct } from "../../src/data/catalogue.ts";
 import type { LuxuryLookbookImage } from "../../src/lib/luxury-lookbook.ts";
@@ -76,21 +75,6 @@ export function estimateLookbookPrintDpi(width:number,height:number):number {
  * invalid responses, missing photos and image corruption remain hard failures. */
 class TransientImageRequestError extends Error {}
 
-function boundedSetting(value:string|undefined,fallback:number,min:number,max:number,label:string):number {
-  if(value===undefined)return fallback;
-  const n=Number(value);
-  if(!/^\d+$/.test(value)||!Number.isSafeInteger(n)||n<min||n>max)throw new Error("Invalid "+label+": "+value);
-  return n;
-}
-/** Keep hosted build time limits unchanged; slower workstations get longer body-download budgets. */
-export function lookbookDownloadTimeouts(env:NodeJS.ProcessEnv=process.env):number[] {
-  const initial=boundedSetting(env.REDCARPERT_PDF_DOWNLOAD_TIMEOUT_MS,isHostedBuild(env)?20000:120000,1000,300000,"PDF download timeout (ms)");
-  return [initial,initial*2,initial*3];
-}
-export function lookbookDownloadWorkers(env:NodeJS.ProcessEnv=process.env):number {
-  return boundedSetting(env.REDCARPERT_PDF_DOWNLOAD_WORKERS,isHostedBuild(env)?3:1,1,6,"PDF download workers");
-}
-
 export async function downloadLookbookClientImage(
   url: string,
   id: string,
@@ -100,7 +84,7 @@ export async function downloadLookbookClientImage(
   approvedClientPhoto(url);
   const originalUrl=new URL(url);
   originalUrl.searchParams.set("tr","orig-true");
-  const timeouts=lookbookDownloadTimeouts();
+  const timeouts=[20000,40000,60000];
   for(let attempt=0;attempt<timeouts.length;attempt++) {
     try {
       const response=await fetchImage(originalUrl.toString(),{
@@ -184,57 +168,27 @@ export function assertOptimizedDimensions(sourceWidth:number,sourceHeight:number
 const sha256=(buffer:Buffer|string)=>createHash("sha256").update(buffer).digest("hex");
 type PreparedPhoto={image:LuxuryLookbookImage;audit:ImageAuditEntry};
 
-/** Cache identity is independent of OS and renderer paths; source URL revisions and
- * the encoding profile are part of every entry's identity. */
-export function lookbookCachePaths(product:Pick<CatalogueProduct,"id"|"image">,profile:LookbookProfile,root=cacheRoot) {
+async function cachedOptimizedPhoto(product:CatalogueProduct,profile:LookbookProfile,loadOriginal:()=>Promise<Buffer>):Promise<PreparedPhoto> {
   approvedClientPhoto(product.image);
-  if(!/^[a-z0-9][a-z0-9-]*$/i.test(product.id))throw new Error("Invalid PDF cache ID "+product.id);
   const settings=LOOKBOOK_PROFILES[profile];
-  const directory=path.join(root,cacheVersion+"-"+profile+"-"+settings.dpi+"dpi-q"+settings.quality);
+  const directory=path.join(cacheRoot,cacheVersion+"-"+profile+"-"+settings.dpi+"dpi-q"+settings.quality);
   const name=product.id+"-"+sha256(product.image).slice(0,20);
-  return {directory,file:path.join(directory,name+".jpg"),record:path.join(directory,name+".json")};
-}
-export async function readValidatedLookbookCache(product:Pick<CatalogueProduct,"id"|"image">,profile:LookbookProfile,root=cacheRoot):Promise<PreparedPhoto> {
-  const {file,record}=lookbookCachePaths(product,profile,root);
-  const audit=JSON.parse(await readFile(record,"utf8")) as ImageAuditEntry;
-  const encoded=await readFile(file);
-  const meta=await sharp(encoded).metadata();
-  assertBaselineLookbookJpeg(meta,product.id);
-  if(audit.id!==product.id||audit.sourceUrl!==product.image||audit.profile!==profile||
-     audit.format!=="jpeg"||audit.encoding!=="baseline"||meta.format!=="jpeg"||meta.width!==audit.width||meta.height!==audit.height||
-     audit.byteSize!==encoded.length||audit.sha256!==sha256(encoded)||
-     !Number.isSafeInteger(audit.sourceByteSize)||audit.sourceByteSize<1)
-    throw new Error("Stale PDF image cache "+product.id);
-  assertOptimizedDimensions(audit.sourceWidth,audit.sourceHeight,audit.width,audit.height,profile,product.id);
-  if(audit.effectiveDpi!==estimateLookbookPrintDpi(audit.width,audit.height)||
-    audit.printReady!==(audit.effectiveDpi>=300))throw new Error("Stale PDF image audit "+product.id);
-  return {image:{id:product.id,filePath:file,width:audit.width,height:audit.height},audit};
-}
-/** Only import validated JPEG/JSON pairs for the exact requested product.
- * Never overwrite an already valid destination or copy unrelated archive files. */
-export async function importLookbookCachePhoto(product:Pick<CatalogueProduct,"id"|"image">,profile:LookbookProfile,sourceRoot:string,destinationRoot=cacheRoot):Promise<PreparedPhoto> {
-  try{return await readValidatedLookbookCache(product,profile,destinationRoot);}catch{/* missing/corrupt */}
-  await readValidatedLookbookCache(product,profile,sourceRoot);
-  const source=lookbookCachePaths(product,profile,sourceRoot);
-  const dest=lookbookCachePaths(product,profile,destinationRoot);
-  await mkdir(dest.directory,{recursive:true});
-  await copyFile(source.file,dest.file);
-  await copyFile(source.record,dest.record);
-  return readValidatedLookbookCache(product,profile,destinationRoot);
-}
-async function cachedOptimizedPhoto(product:CatalogueProduct,profile:LookbookProfile,loadOriginal:()=>Promise<Buffer>,seedRoots:readonly string[]):Promise<PreparedPhoto> {
-  const {directory,file,record}=lookbookCachePaths(product,profile);
+  const file=path.join(directory,name+".jpg");
+  const record=path.join(directory,name+".json");
   let audit:ImageAuditEntry;
   try {
-    try{return await readValidatedLookbookCache(product,profile);}catch{/* try portable seed */}
-    for(const seed of seedRoots){
-      try{
-        const result=await importLookbookCachePhoto(product,profile,seed);
-        console.log("[Bridal Edit] Reused verified image cache: "+product.id);
-        return result;
-      }catch{/* mismatched/missing seed is never trusted */}
-    }
-    throw new Error("Image cache miss");
+    audit=JSON.parse(await readFile(record,"utf8")) as ImageAuditEntry;
+    const encoded=await readFile(file);
+    const meta=await sharp(encoded).metadata();
+    assertBaselineLookbookJpeg(meta,product.id);
+    if(audit.id!==product.id||audit.sourceUrl!==product.image||audit.profile!==profile||
+       audit.format!=="jpeg"||audit.encoding!=="baseline"||meta.format!=="jpeg"||meta.width!==audit.width||meta.height!==audit.height||
+       audit.byteSize!==encoded.length||audit.sha256!==sha256(encoded)||
+       !Number.isSafeInteger(audit.sourceByteSize)||audit.sourceByteSize<1)
+      throw new Error("Stale PDF image cache "+product.id);
+    assertOptimizedDimensions(audit.sourceWidth,audit.sourceHeight,audit.width,audit.height,profile,product.id);
+    if(audit.effectiveDpi!==estimateLookbookPrintDpi(audit.width,audit.height)||
+      audit.printReady!==(audit.effectiveDpi>=300))throw new Error("Stale PDF image audit "+product.id);
   } catch {
     // Never derive a new quality profile from an already lossy cached JPEG.
     const original=await loadOriginal();
@@ -276,32 +230,15 @@ export interface PreparedLookbook {
   audit:ImageAuditEntry[];
 }
 
-/** Bounded workers, each with at most one original in memory. When benchmarking
+/** Three workers, each with at most one original in memory. When benchmarking
  * several profiles, reuse the same downloaded source across them. */
-export async function prepareLookbookProfiles(products:readonly CatalogueProduct[],profiles:readonly LookbookProfile[],usePortableSeed=false):Promise<Map<LookbookProfile,PreparedLookbook>> {
+export async function prepareLookbookProfiles(products:readonly CatalogueProduct[],profiles:readonly LookbookProfile[]):Promise<Map<LookbookProfile,PreparedLookbook>> {
   if(!profiles.length||new Set(profiles).size!==profiles.length||profiles.some(profile=>!Object.hasOwn(LOOKBOOK_PROFILES,profile)))
     throw new Error("Invalid PDF quality profiles");
   const results=new Map<LookbookProfile,PreparedLookbook>(profiles.map(profile=>[profile,{
     images:new Array<LuxuryLookbookImage>(products.length),
     audit:new Array<ImageAuditEntry>(products.length),
   }]));
-  const seedRoots:string[]=[];
-  let downloadedSeed:string|undefined;
-  if(usePortableSeed&&!isHostedBuild()&&process.env.REDCARPERT_PDF_CACHE_SEED!=="0"){
-    const manual=portableLookbookSeedDirectory();
-    seedRoots.push(manual);
-    // Local caches and manually extracted seeds are checked before any network request.
-    let missing=false;
-    for(const product of products)for(const profile of profiles){
-      try{await readValidatedLookbookCache(product,profile);}catch{
-        try{await readValidatedLookbookCache(product,profile,manual);}catch{missing=true;}
-      }
-    }
-    if(missing){
-      downloadedSeed=await downloadPortableLookbookSeed();
-      if(downloadedSeed)seedRoots.push(downloadedSeed);
-    }
-  }
   let next=0;
   async function worker():Promise<void> {
     while(next<products.length) {
@@ -310,18 +247,14 @@ export async function prepareLookbookProfiles(products:readonly CatalogueProduct
       let original:Promise<Buffer>|undefined;
       const load=()=>original??=downloadLookbookClientImage(product.image,product.id);
       for(const profile of profiles){
-        const result=await cachedOptimizedPhoto(product,profile,load,seedRoots);
+        const result=await cachedOptimizedPhoto(product,profile,load);
         const target=results.get(profile)!;
         target.images[i]=result.image;
         target.audit[i]=result.audit;
       }
     }
   }
-  try {
-    await Promise.all(Array.from({length:Math.min(lookbookDownloadWorkers(),products.length)},()=>worker()));
-  } finally {
-    if(downloadedSeed)await rm(downloadedSeed,{recursive:true,force:true});
-  }
+  await Promise.all([worker(),worker(),worker()]);
   for(const {images,audit} of results.values()){
     if(Array.from(images).some(item=>!item)||Array.from(audit).some(item=>!item))
       throw new Error("Incomplete lookbook images");
@@ -330,5 +263,5 @@ export async function prepareLookbookProfiles(products:readonly CatalogueProduct
 }
 
 export async function prepareLookbookImages(products:readonly CatalogueProduct[],profile:LookbookProfile=lookbookProfileFromEnvironment()):Promise<PreparedLookbook> {
-  return (await prepareLookbookProfiles(products,[profile],true)).get(profile)!;
+  return (await prepareLookbookProfiles(products,[profile])).get(profile)!;
 }

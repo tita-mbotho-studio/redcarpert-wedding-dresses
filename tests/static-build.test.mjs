@@ -645,3 +645,12 @@ test('Implementation 95: generated catalogue, dress pages and actual downloadabl
  assert.equal(page,63);
  console.log('PDF acceptance audit: 53/53 dress pages, names, sizes, prices, folios and source image associations verified; 65 pages, 220 DPI profile');
 });
+
+test('built detail pages and digital book retain the approved data', {skip:!available},()=>{
+ const book=readFileSync('dist/digital-lookbook/index.html','utf8');
+ for(const p of catalogueProducts){
+  const html=readFileSync('dist'+p.previewRoute+'/index.html','utf8');
+  assert(html.includes('data-available-sizes="'+p.id+'">'+p.availableSizes+'</p>'));
+  assert(book.includes('data-book-available-sizes="'+p.id+'">Available Sizes: '+p.availableSizes+'</p>'));
+ }
+});
