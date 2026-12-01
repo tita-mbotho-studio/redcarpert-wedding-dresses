@@ -339,20 +339,26 @@ test('release readiness: all public pages have Redcarpert metadata and safe outb
   }
 });
 
-test('release readiness: verification and deployment require explicit manual workflow dispatch',()=>{
+test('release readiness: automatic main deployment and read-only PR verification preserve release gates',()=>{
   const yaml=readFileSync('.github/workflows/pages.yml','utf8').replace(/\r\n?/g,'\n');
-  assert.match(yaml,/^  workflow_dispatch:$/m,'owner must explicitly dispatch the Pages workflow');
-  assert.doesNotMatch(yaml,/^  (?:push|pull_request|schedule):/m,'merges and branch pushes must never initiate Pages Actions');
-  assert.match(yaml,/    needs: build/,'deployment must wait for successful build and tests');
+  assert.match(yaml,/^  workflow_dispatch:$/m,'explicit full reruns remain available');
+  assert.match(yaml,/^  push:\n    branches: \[main\]$/m,'only main pushes automatically initiate deployment');
+  assert.doesNotMatch(yaml,/^  (?:pull_request|issue_comment|schedule):/m,'PRs and comments cannot publish');
+  assert.match(yaml,/    needs: build/,'deployment must wait for successful verification or promotion');
   assert.match(yaml,/if: github\.ref == 'refs\/heads\/main'/,'deployment is restricted to main');
-  assert.match(yaml,/npm run test:browser/,'production must pass browser checks');
+  assert.match(yaml,/group: github-pages/);
+  assert.match(yaml,/Reject stale release before publication/);
+  assert.match(yaml,/npm run test:browser/,'production must pass browser checks when rebuilding');
+  assert.match(yaml,/node scripts\/prepare-ci-browser\.mjs/);
+  assert.match(yaml,/node scripts\/promote-release\.mjs/);
   assert.match(yaml,/actions\/upload-pages-artifact@/);
   assert.match(yaml,/actions\/deploy-pages@/);
-  assert.doesNotMatch(yaml,/approve_deployment|inputs\.approve_deployment/,'manual workflow dispatch is the explicit release approval');
-  assert.doesNotMatch(yaml,/^  pull_request:/m,'pull requests must not deploy');
   const verification=readFileSync('.github/workflows/verify.yml','utf8').replace(/\r\n?/g,'\n');
-  assert.match(verification,/workflow_dispatch:/);
-  assert.doesNotMatch(verification,/^  (?:push|pull_request):/m,'development verification remains opt-in');
+  assert.match(verification,/^  workflow_dispatch:$/m);
+  assert.match(verification,/^  pull_request:\n    branches: \[main\]\n    types: \[opened, synchronize, reopened\]$/m);
+  assert.doesNotMatch(verification,/^  (?:push|issue_comment|pull_request_target):/m);
+  assert.doesNotMatch(verification,/pages: write|id-token: write|actions\/deploy-pages@/);
+  assert.match(verification,/node scripts\/qualify-release\.mjs/);
 });
 
 test('Redcarpert browser-tab and touch icons are generated from the new bridal monogram on every page', {skip:!available}, async()=>{
