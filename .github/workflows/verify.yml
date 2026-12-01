@@ -1,6 +1,9 @@
 name: Verify static Redcarpert site (no deployment)
-# Explicit manual verification or an exact owner command on a same-repository PR.
+# Verify the GitHub PR merge tree automatically; never publish from this workflow.
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       mode:
@@ -9,16 +12,14 @@ on:
         default: full
         type: choice
         options: [auto, fast, full]
-  issue_comment:
-    types: [created]
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify-redcarpert '))) && format('verify-{0}', github.event.issue.number || github.ref) || format('ignored-verify-{0}', github.run_id) }}
+  group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
-    if: ${{ github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/verify-redcarpert '))) }}
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.actor_id == '218141638')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -34,16 +35,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Authorize exact verification source
-        id: authorize
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/authorize-release-request.mjs verify
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ steps.authorize.outputs.source }}
-          fetch-depth: 0
-          persist-credentials: false
       - run: npm audit --package-lock-only --audit-level=critical
       - run: npm ci --prefer-offline --no-fund --no-audit
       - run: npm test
@@ -68,10 +59,11 @@ jobs:
           echo "REDCARPERT_SITE_ORIGIN=$SITE_ORIGIN" >> "$GITHUB_ENV"
       - name: Select verification coverage
         env:
-          REQUESTED_MODE: ${{ inputs.mode || 'full' }}
+          REQUESTED_MODE: ${{ inputs.mode || 'auto' }}
+          COMPARISON_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: |
           mode="$REQUESTED_MODE"
-          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs origin/main); fi
+          if [ "$mode" = auto ]; then mode=$(node scripts/select-browser-mode.mjs "$COMPARISON_BASE"); fi
           case "$mode" in fast|full) ;; *) exit 1 ;; esac
           echo "REDCARPERT_RELEASE_MODE=$mode" >> "$GITHUB_ENV"
       - name: Set PDF edition cache context
@@ -106,10 +98,10 @@ jobs:
           esac
       - run: node scripts/release-artifact.mjs check
       - name: Qualify fully verified production artifact
-        if: env.REDCARPERT_RELEASE_MODE == 'full'
+        if: env.REDCARPERT_RELEASE_MODE == 'full' && github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         run: node scripts/qualify-release.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: env.REDCARPERT_RELEASE_MODE == 'full'
+        if: env.REDCARPERT_RELEASE_MODE == 'full' && github.actor_id == '218141638' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         with:
           name: release-candidate-${{ github.run_attempt }}
           path: |

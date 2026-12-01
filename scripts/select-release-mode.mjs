@@ -11,7 +11,7 @@ try{
  const runs=gh('repos/'+repo+'/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=30').workflow_runs;
  let previous,deploy;
  for(const run of runs){
-  if(!['workflow_dispatch','issue_comment'].includes(run.event))continue;
+  if(!['workflow_dispatch','issue_comment','push'].includes(run.event))continue;
   const job=gh('repos/'+repo+'/actions/runs/'+run.id+'/jobs?per_page=100').jobs.find(j=>j.name==='deploy'&&j.conclusion==='success');
   if(job){previous=run;deploy=job;break;}
  }
