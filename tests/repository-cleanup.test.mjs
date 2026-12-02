@@ -55,6 +55,8 @@ test("Redcarpert owns its package metadata and preserves no inherited software l
   assert.ok(!("bugs" in pkg));
   assert.ok(!("license" in lock.packages[""]));
   assert.equal(lock.packages[""].name, pkg.name);
+  assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[""].version, pkg.version);
-  assert.ok(existsSync("docs/asset-credits.md"));
+  assert.ok(existsSync("docs/ASSET_CREDITS.md"));
+  assert.ok(existsSync("docs/MEDIA_DELIVERY_STANDARD.md"));
 });

@@ -21,4 +21,4 @@ At the accepted release: 53 dress entries, 65 public pages plus a custom 404, fi
 
 Preserve the guarded source shells (including the non-public detail donor). Do not delete captured local assets merely because their filenames are opaque. The approved generator and existing tests determine reachable assets.
 
-See [media delivery](media-delivery-standard.md), [asset credits](asset-credits.md), and [deployment](DEPLOYMENT.md).
+See [media delivery](MEDIA_DELIVERY_STANDARD.md), [asset credits](ASSET_CREDITS.md), and [deployment](DEPLOYMENT.md).
