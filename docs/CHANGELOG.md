@@ -1,5 +1,9 @@
 # Project history
 
+## Implementation 97 — Final repository housekeeping (2026-12-02)
+
+Standardized documentation filenames and links, updated the existing repository regression assertion, and aligned package metadata to 1.0.0 without changing dependency versions, application code, catalogue data, media or release workflows. The original client acceptance commit remains the historical baseline; release status is recorded by GitHub Actions and the final release tag.
+
 ## Implementation 96 — Documentation closeout (2026-12-02)
 
 Consolidated maintenance documentation, corrected media counts and release instructions, and established the proprietary repository notice. No production source, asset, dependency, test, configuration or workflow changes. The previous production release remains live.

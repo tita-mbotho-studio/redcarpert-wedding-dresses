@@ -17,4 +17,4 @@ The homepage has three approved hero photographs. About Us has six approved team
 
 Rights in client-provided photos, video, branding and other content remain with the appropriate rights holders, subject to applicable agreements and publication permissions. Third-party software, fonts and supporting assets remain subject to their own licences; the repository's [LICENSE](../LICENSE) does not override them. Do not introduce unapproved stock photos or remove existing third-party notices.
 
-See [media delivery](media-delivery-standard.md) for the processing policy.
+See [media delivery](MEDIA_DELIVERY_STANDARD.md) for the processing policy.

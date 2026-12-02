@@ -18,7 +18,7 @@ npm run dev
 - The five category manifests in `src/data/client-*-dresses.json` and `src/data/client-ball-gowns.json` supply approved original ImageKit media, grouped by stable dress identity.
 - Edit the approved names, sale prices, rental ranges and available sizes in `src/data/products.json`. Keep catalogue identities and source manifests consistent. Sizes are informational, not stock reservations.
 - Preserve dress IDs and detail routes unless explicitly approved. Repeated client names can refer to distinct gowns. Modern Tradition is an independent collection that may include colourful gowns also represented in other categories.
-- Keep original ImageKit URLs, filenames and revision parameters. For a replacement at the same CDN path obtain the updated revision; follow [media delivery](media-delivery-standard.md).
+- Keep original ImageKit URLs, filenames and revision parameters. For a replacement at the same CDN path obtain the updated revision; follow [media delivery](MEDIA_DELIVERY_STANDARD.md).
 - Check category listings, related dresses, detail galleries, both lookbooks, and the complete WhatsApp enquiry message after any catalogue update. The approved catalogue tiles intentionally omit prices.
 - Implementation 95's acceptance manifest, `scripts/client-catalogue-audit-95.json`, records the original delivery. Preserve the historical evidence; when approved catalogue data changes, deliberately update the affected regression expectations and record the new approval. `node scripts/audit-client-media-95.mjs` is an optional original-byte network audit of that baseline, not a routine development step.
 
