@@ -1,5 +1,5 @@
-Run `npm ci` and `npm run setup` with Node.js 24. Start the local site using `npm run dev` at http://localhost:5173/redcarpert-wedding-dresses/. Restart the dev command after modifying the catalogue or page generators.
+# Development and maintenance scripts
 
-`npm run check` runs lint, TypeScript checks, the production Vite/PDF build and unit tests. `npm run test:dist` validates generated routes and PDF; with `npm run preview -- --port 4173` running, `npm run test:browser` executes the Chromium suite at http://localhost:4173/redcarpert-wedding-dresses/.
+See the [maintenance guide](../docs/MAINTENANCE.md), [architecture](../docs/ARCHITECTURE.md), [deployment procedure](../docs/DEPLOYMENT.md), and [media delivery standard](../docs/media-delivery-standard.md).
 
-All deployments require explicit owner approval via the manual GitHub Pages workflow. Never publish a feature branch or merge without authorization. ImageKit client media is external; maintain approved client URLs and `updatedAt` version parameters when replacing photographs.
+Use Node.js 24, the existing lockfile, and the original local workflow. Do not run extra hosted verification for ordinary branch edits. Approved main merges verify and deploy automatically. Keep the current PDF and image caches, and preserve all release checks.

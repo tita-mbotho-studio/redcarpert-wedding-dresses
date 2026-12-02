@@ -1,17 +1,20 @@
-# Client Media Sources
+# Client media and asset credits
 
-The live Redcarpert bridal catalogue is built exclusively from client-supplied ImageKit assets. All dress photographs are maintained in the four canonical client JSON manifests and are never copied into a stock-photo or sample catalogue.
+The accepted Redcarpert catalogue uses approved client-supplied ImageKit dress assets. The original asset names, revisions and source associations are recorded in the five canonical category manifests and the Implementation 95 acceptance manifest.
 
-| Collection | Client dresses | Client photographs | Data source |
-|---|---:|---:|---|
-| Mermaid | 2 | 6 | `src/data/client-mermaid-dresses.json` |
-| Ball Gown | 12 | 34 | `src/data/client-ball-gowns.json` |
-| Ruffled | 12 | 38 | `src/data/client-ruffled-dresses.json` |
-| 2 in 1 | 21 | 105 | `src/data/client-two-in-one-dresses.json` |
-| **Total** | **47** | **183** | |
+| Collection | Dress entries | Photos | Videos |
+| --- | ---: | ---: | ---: |
+| Mermaid | 2 | 6 | 0 |
+| Ball Gown | 16 | 46 | 0 |
+| Ruffled | 6 | 35 | 0 |
+| Modern Tradition | 7 | 32 | 1 |
+| 2 in 1 | 22 | 106 | 0 |
+| Total | 53 | 225 | 1 |
 
-Modern Tradition is a colour-based cross-list of eight dresses drawn from the existing client categories, defined in `src/data/modern-tradition-features.json`. It adds no extra dress IDs, media files, pricing or detail routes.
+Catalogue total: 226 approved media files. The modern-tradition Clockwise gallery includes its approved MP4. The PDF uses one selected original photo per dress.
 
-Wedding Moments uses **90 client-supplied assets** (89 WebP photos and 1 MP4), maintained in `src/data/image-links.json`. The homepage and About Us photos also use their approved client URLs in that manifest.
+The homepage has three approved hero photographs. About Us has six approved team portraits. Wedding Moments has 90 client-supplied assets (89 photographs and one MP4), stored in `src/data/image-links.json`. These are separate from the dress catalogue totals.
 
-Only the approved client files are part of the generated product catalogue, interactive lookbook or printed PDF. Source filenames and ImageKit identifiers are preserved for audit and easy updates.
+Rights in client-provided photos, video, branding and other content remain with the appropriate rights holders, subject to applicable agreements and publication permissions. Third-party software, fonts and supporting assets remain subject to their own licences; the repository's [LICENSE](../LICENSE) does not override them. Do not introduce unapproved stock photos or remove existing third-party notices.
+
+See [media delivery](media-delivery-standard.md) for the processing policy.
