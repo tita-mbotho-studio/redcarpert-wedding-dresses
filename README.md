@@ -1,48 +1,9 @@
 # Redcarpert Wedding Dresses
 
-The client-facing bridal catalogue for **Redcarpert Wedding Dresses**, developed by Tita & Mbotho Digital Studio.
+## License
 
-The website is a static Vite / TypeScript site with 53 distinct bridal catalogue entries across five collections: Mermaid (2), Ball Gown (16), Ruffled (6), Modern Tradition (6), and 2 in 1 (23). ImageKit hosts the approved photographs and wedding videos. Visitors can browse galleries, explore the 55-page Digital Lookbook, download the 65-page editorial PDF Lookbook, and request fittings through pre-filled WhatsApp Business links. There is no online checkout.
+This project is copyrighted and not open source.
 
-## Local setup
+You may view this repository for reference only. No permission is granted to copy, modify, redistribute, reuse, or sell any proprietary part of this work without prior written permission.
 
-Node.js 24 recommended. Chromium is required to generate the PDF:
-
-```powershell
-npm ci
-npm run setup
-npm run media:audit
-npm run check
-npm run test:dist
-npm run dev
-```
-
-Visit `http://localhost:5173/redcarpert-wedding-dresses/`. Changes to catalogue data or page adapters require restarting `npm run dev` to regenerate the HTML.
-
-## Data and media
-
-- Dress photographs: `src/data/client-*-dresses.json` (including `client-modern-tradition-dresses.json`)
-- Sale and rental prices: `src/data/products.json`
-- Homepage, team and Wedding Moments media: `src/data/image-links.json`
-- All source URLs continue to use ImageKit. Updating a photograph at the same path may require a fresh `updatedAt` query parameter to avoid stale CDN content.
-- `npm run media:audit` reports referenced sources and responsive ImageKit variants; `npm run media:prepare` performs a network-backed ImageKit validation/warm-up.
-
-## Build and validation
-
-```powershell
-npm run check
-npm run test:dist
-npm run preview -- --port 4173
-```
-
-The production preview is at `http://localhost:4173/redcarpert-wedding-dresses/`. With the preview running, `npm run test:browser` executes Chromium regression checks for the catalogue, galleries, navigation, WhatsApp messages, responsive layouts and interactive lookbook.
-
-## GitHub Pages
-
-The independent repository's public Pages address (after a successful approved deployment) is:
-
-**https://tita-mbotho-studio.github.io/redcarpert-wedding-dresses/**
-
-The GitHub Pages base is defined in `src/config/site.ts` and reused by Vite and the generator. The production workflow at `.github/workflows/pages.yml` has a manual `workflow_dispatch` trigger only. Commits and pull requests do not deploy automatically. Always run full checks before manually deploying.
-
-**Independent repository replacement:** This repository will take the original name after the old fork is archived. GitHub Pages should be published through the manual GitHub Actions workflow only after the rename. Keep the former fork until the replacement site and URL are verified.
+© 2026 Tita & Mbotho Digital Studio. All rights reserved.
